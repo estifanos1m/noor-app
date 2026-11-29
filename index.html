@@ -621,7 +621,7 @@ let state = {
   screen: 'auth', authMode: 'signin', username: null, uid: null, userProgress: {},
   levels: [], levelId: null, quiz: null, teacherUnlocked: false, editing: null,
   flash: null, loading: true, uploading: false, installPrompt: null, isStandalone: false, startupStalled: false, startupError: false,
-  allUsers: [], blockedEmails: [], paymentDetails: '', 
+  allUsers: [], blockedEmails: [], blockedUserIds: [], paymentDetails: '', 
   isPaymentBlocked: false, isPendingApproval: false, paymentStatus: 'active', userJoinedDate: null,
   isAppBlurred: false, showInstallGuide: false,
   lang: localStorage.getItem('noor_lang') || 'am',
@@ -705,7 +705,8 @@ async function checkSecurityAndPayments(user) {
     const blockSnap = await getStartupDoc(doc(db, 'config', 'blocked'));
     if (blockSnap.exists()) {
       const blockedEmails = blockSnap.data().emails || [];
-      if (blockedEmails.includes(user.email)) {
+      const blockedUserIds = blockSnap.data().userIds || [];
+      if (blockedUserIds.includes(user.uid) || blockedEmails.includes(user.email)) {
         await signOut(auth);
         alert(t('errorBlock'));
         return false;
@@ -742,10 +743,11 @@ async function checkSecurityAndPayments(user) {
 async function fetchAllUsers() {
   state.allUsers = [];
   state.blockedEmails = [];
+  state.blockedUserIds = [];
   
   try {
     const blockSnap = await getDoc(doc(db, 'config', 'blocked'));
-    if (blockSnap.exists()) state.blockedEmails = blockSnap.data().emails || [];
+    if (blockSnap.exists()) { state.blockedEmails = blockSnap.data().emails || []; state.blockedUserIds = blockSnap.data().userIds || []; }
 
     const paySnap = await getDoc(doc(db, 'config', 'paymentDetails'));
     if (paySnap.exists()) state.paymentDetails = paySnap.data().text || '';
@@ -1030,9 +1032,10 @@ function teacherView(){
 }
 
 function manageStudentsView(){
-  const pendingUsers = state.allUsers.filter(u => u.status === 'pending' && !state.blockedEmails.includes(u.email));
-  const activeUsers = state.allUsers.filter(u => u.status === 'approved' && !state.blockedEmails.includes(u.email));
-  const blockedUsers = state.allUsers.filter(u => state.blockedEmails.includes(u.email));
+  const isUserBlocked = u => state.blockedUserIds.includes(u.uid) || state.blockedEmails.includes(u.email);
+  const pendingUsers = state.allUsers.filter(u => u.status === 'pending' && !isUserBlocked(u));
+  const activeUsers = state.allUsers.filter(u => u.status === 'approved' && !isUserBlocked(u));
+  const blockedUsers = state.allUsers.filter(isUserBlocked);
 
   const renderUserRow = (u, type) => {
     const days = getDaysSince(u.joinedDate);
@@ -1057,12 +1060,12 @@ function manageStudentsView(){
       <div class="row between" style="margin-bottom:6px;">
         <strong style="font-size:14px;word-break:break-all;color:${type==='blocked'?'var(--muted)':'var(--txt)'}">${esc(u.email || t('unknown'))}</strong>
         ${type === 'blocked' 
-          ? `<button class="ghost sm" data-act="unblock-user" data-email="${esc(u.email)}">${t('unblock')}</button>`
+          ? `<button class="ghost sm" data-act="unblock-user" data-uid="${esc(u.uid)}">${t('unblock')}</button>`
           : type === 'pending'
             ? `<button class="renew sm" data-act="approve-user" data-uid="${u.uid}">${t('approve')}</button>`
             : `<div class="row">
                 ${isOverdue ? `<button class="renew sm" data-act="renew-user" data-uid="${u.uid}">${t('renew60')}</button>` : ''}
-                <button class="danger sm" data-act="block-user" data-email="${esc(u.email)}">${t('block')}</button>
+                <button class="danger sm" data-act="block-user" data-uid="${esc(u.uid)}">${t('block')}</button>
               </div>`
         }
       </div>
@@ -1432,14 +1435,15 @@ document.addEventListener('click', async e => {
 
   if(act === 'block-user') {
     if(state.username !== TEACHER_EMAIL) return;
-    const email = el.dataset.email;
-    if(!email) return flash(t('errorBlock'));
-    if(!confirm(`${t('confirmBlock')} (${email})`)) return;
+    const targetUid = el.dataset.uid;
+    const target = state.allUsers.find(u => u.uid === targetUid);
+    if(!targetUid || !target) return flash(t('errorBlock'));
+    if(!confirm(`${t('confirmBlock')} (${target.email || targetUid})`)) return;
     try {
       const snap = await getDoc(doc(db, 'config', 'blocked'));
-      let emails = snap.exists() ? (snap.data().emails || []) : [];
-      if(!emails.includes(email)) emails.push(email);
-      await setDoc(doc(db, 'config', 'blocked'), { emails });
+      let userIds = snap.exists() ? (snap.data().userIds || []) : [];
+      if(!userIds.includes(targetUid)) userIds.push(targetUid);
+      await setDoc(doc(db, 'config', 'blocked'), { userIds }, { merge: true });
       flash(t('successBlock'));
       await fetchAllUsers();
       render();
@@ -1449,13 +1453,14 @@ document.addEventListener('click', async e => {
 
   if(act === 'unblock-user') {
     if(state.username !== TEACHER_EMAIL) return;
-    const email = el.dataset.email;
-    if(!confirm(`${t('confirmUnblock')} (${email})`)) return;
+    const targetUid = el.dataset.uid;
+    if(!targetUid) return;
+    if(!confirm(`${t('confirmUnblock')} (${state.allUsers.find(u=>u.uid===targetUid)?.email || targetUid})`)) return;
     try {
       const snap = await getDoc(doc(db, 'config', 'blocked'));
-      let emails = snap.exists() ? (snap.data().emails || []) : [];
-      emails = emails.filter(e => e !== email);
-      await setDoc(doc(db, 'config', 'blocked'), { emails });
+      let userIds = snap.exists() ? (snap.data().userIds || []) : [];
+      userIds = userIds.filter(id => id !== targetUid);
+      await setDoc(doc(db, 'config', 'blocked'), { userIds }, { merge: true });
       flash(t('successUnblock'));
       await fetchAllUsers();
       render();
