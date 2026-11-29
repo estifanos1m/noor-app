@@ -620,117 +620,39 @@ async function uploadToCloudinary(file) {
 let alphabetCropSession = null;
 let alphabetRecorder = null;
 let alphabetRecorderStream = null;
-let alphabetRecordingIndex = null;
-
+let alphabetRecordingTarget = null;
 function drawAlphabetCropPreview(){
-  const c=alphabetCropSession, canvas=document.getElementById('alphabet-crop-preview');
-  if(!c || !canvas || !c.image) return;
-  const zoom=Number(document.getElementById('alphabet-crop-zoom')?.value||1);
-  const px=Number(document.getElementById('alphabet-crop-x')?.value||50)/100;
-  const py=Number(document.getElementById('alphabet-crop-y')?.value||50)/100;
-  const size=Math.min(c.image.naturalWidth,c.image.naturalHeight)/zoom;
-  const sx=(c.image.naturalWidth-size)*px, sy=(c.image.naturalHeight-size)*py;
-  canvas.width=320; canvas.height=320;
-  const ctx=canvas.getContext('2d');
-  ctx.clearRect(0,0,320,320);
-  ctx.drawImage(c.image,sx,sy,size,size,0,0,320,320);
+ const c=alphabetCropSession,canvas=document.getElementById('alphabet-crop-preview');if(!c||!canvas||!c.image)return;
+ const zoom=Number(document.getElementById('alphabet-crop-zoom')?.value||1),px=Number(document.getElementById('alphabet-crop-x')?.value||50)/100,py=Number(document.getElementById('alphabet-crop-y')?.value||50)/100,size=Math.min(c.image.naturalWidth,c.image.naturalHeight)/zoom,sx=(c.image.naturalWidth-size)*px,sy=(c.image.naturalHeight-size)*py;
+ canvas.width=320;canvas.height=320;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,320,320);ctx.drawImage(c.image,sx,sy,size,size,0,0,320,320);
 }
-function openAlphabetCropper(file,index){
-  if(alphabetCropSession?.url) URL.revokeObjectURL(alphabetCropSession.url);
-  const url=URL.createObjectURL(file), image=new Image();
-  alphabetCropSession={file,index,url,image};
-  image.onload=()=>{
-    const overlay=document.createElement('div');
-    overlay.id='alphabet-crop-overlay';
-    overlay.className='modal-overlay';
-    overlay.style.zIndex='10020';
-    overlay.innerHTML=`<div class="modal-box" style="max-width:440px;max-height:90vh;overflow:auto">
-      <h3 style="margin:0 0 10px">Crop letter image</h3>
-      <p class="muted small">Adjust the square crop before uploading.</p>
-      <canvas id="alphabet-crop-preview" width="320" height="320" style="display:block;width:min(100%,320px);aspect-ratio:1;margin:12px auto;border-radius:12px;background:#071b18"></canvas>
-      <label>Zoom</label><input id="alphabet-crop-zoom" type="range" min="1" max="3" step="0.05" value="1">
-      <label>Horizontal position</label><input id="alphabet-crop-x" type="range" min="0" max="100" value="50">
-      <label>Vertical position</label><input id="alphabet-crop-y" type="range" min="0" max="100" value="50">
-      <div class="row" style="gap:10px;margin-top:16px">
-        <button class="ghost" style="flex:1" data-act="cancel-alphabet-crop">Cancel</button>
-        <button style="flex:1" data-act="confirm-alphabet-crop">Crop & upload</button>
-      </div></div>`;
-    document.body.appendChild(overlay);
-    drawAlphabetCropPreview();
-  };
-  image.onerror=()=>{URL.revokeObjectURL(url);alphabetCropSession=null;flash('Could not open this image');};
-  image.src=url;
+function openAlphabetCropper(file,apply,label='image'){
+ if(alphabetCropSession?.url)URL.revokeObjectURL(alphabetCropSession.url);
+ const url=URL.createObjectURL(file),image=new Image();alphabetCropSession={file,url,image,apply};
+ image.onload=()=>{const overlay=document.createElement('div');overlay.id='alphabet-crop-overlay';overlay.className='modal-overlay';overlay.style.zIndex='10020';
+ overlay.innerHTML=`<div class="modal-box" style="max-width:440px;max-height:90vh;overflow:auto"><h3 style="margin:0 0 10px">Crop ${label}</h3><p class="muted small">Adjust the square crop before uploading.</p><canvas id="alphabet-crop-preview" width="320" height="320" style="display:block;width:min(100%,320px);aspect-ratio:1;margin:12px auto;border-radius:12px;background:#071b18"></canvas><label>Zoom</label><input id="alphabet-crop-zoom" type="range" min="1" max="3" step="0.05" value="1"><label>Horizontal position</label><input id="alphabet-crop-x" type="range" min="0" max="100" value="50"><label>Vertical position</label><input id="alphabet-crop-y" type="range" min="0" max="100" value="50"><div class="row" style="gap:10px;margin-top:16px"><button class="ghost" style="flex:1" data-act="cancel-alphabet-crop">Cancel</button><button style="flex:1" data-act="confirm-alphabet-crop">Crop & upload</button></div></div>`;
+ document.body.appendChild(overlay);drawAlphabetCropPreview();};
+ image.onerror=()=>{URL.revokeObjectURL(url);alphabetCropSession=null;flash('Could not open this image');};image.src=url;
 }
 async function finishAlphabetCrop(){
-  const c=alphabetCropSession;if(!c?.image)return;
-  const canvas=document.getElementById('alphabet-crop-preview');if(!canvas)return;
-  state.uploading=true;
-  const button=document.querySelector('[data-act="confirm-alphabet-crop"]');
-  if(button){button.disabled=true;button.textContent='Uploading...';}
-  try{
-    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.9));
-    if(!blob)throw new Error('Crop failed');
-    const file=new File([blob],`alphabet-letter-${c.index+1}.jpg`,{type:'image/jpeg'});
-    const url=await uploadToCloudinary(file);
-    state.alphabetEditing.letters[c.index].imageUrl=url;
-    closeAlphabetCropper();
-    state.uploading=false;render();flash(state.lang==='am'?'ምስል ተጭኗል':'Cropped image uploaded');
-  }catch(err){
-    state.uploading=false;
-    if(button){button.disabled=false;button.textContent='Crop & upload';}
-    flash(state.lang==='am'?'መጫን አልተሳካም':'Image upload failed');
-  }
+ const c=alphabetCropSession;if(!c?.image)return;const canvas=document.getElementById('alphabet-crop-preview');if(!canvas)return;state.uploading=true;
+ const button=document.querySelector('[data-act="confirm-alphabet-crop"]');if(button){button.disabled=true;button.textContent='Uploading...';}
+ try{const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.9));if(!blob)throw new Error('Crop failed');const file=new File([blob],'cropped-image.jpg',{type:'image/jpeg'});const url=await uploadToCloudinary(file);c.apply(url);closeAlphabetCropper();state.uploading=false;render();flash(state.lang==='am'?'ምስል ተጭኗል':'Cropped image uploaded');}
+ catch(err){state.uploading=false;if(button){button.disabled=false;button.textContent='Crop & upload';}flash(state.lang==='am'?'መጫን አልተሳካም':'Image upload failed');}
 }
-function closeAlphabetCropper(){
-  document.getElementById('alphabet-crop-overlay')?.remove();
-  if(alphabetCropSession?.url)URL.revokeObjectURL(alphabetCropSession.url);
-  alphabetCropSession=null;
+function closeAlphabetCropper(){document.getElementById('alphabet-crop-overlay')?.remove();if(alphabetCropSession?.url)URL.revokeObjectURL(alphabetCropSession.url);alphabetCropSession=null;}
+async function toggleAudioRecording(targetKey,applyUrl,statusId,buttonSelector){
+ if(alphabetRecorder&&alphabetRecorder.state==='recording'){if(alphabetRecordingTarget===targetKey){alphabetRecorder.stop();return;}flash('Stop the current recording first');return;}
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){flash('Voice recording is not supported in this browser');return;}
+ try{
+ alphabetRecorderStream=await navigator.mediaDevices.getUserMedia({audio:true});const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(type=>MediaRecorder.isTypeSupported(type));alphabetRecorder=mime?new MediaRecorder(alphabetRecorderStream,{mimeType:mime}):new MediaRecorder(alphabetRecorderStream);alphabetRecordingTarget=targetKey;const chunks=[];
+ alphabetRecorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+ alphabetRecorder.onstop=async()=>{const recorder=alphabetRecorder,blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});alphabetRecorderStream?.getTracks().forEach(track=>track.stop());alphabetRecorderStream=null;alphabetRecorder=null;alphabetRecordingTarget=null;const status=document.getElementById(statusId);if(status)status.textContent='Uploading recording...';
+ try{if(!blob.size)throw new Error('Empty recording');const ext=(blob.type.split('/')[1]||'webm').split(';')[0],file=new File([blob],`recording.${ext}`,{type:blob.type}),url=await uploadToCloudinary(file);applyUrl(url);render();flash(state.lang==='am'?'ድምፅ ተጭኗል':'Voice recording uploaded');}
+ catch(err){const el=document.getElementById(statusId);if(el)el.textContent='';flash('Recording upload failed');}};
+ alphabetRecorder.start();const status=document.getElementById(statusId);if(status)status.textContent='Recording... tap Stop recording when finished.';const button=document.querySelector(buttonSelector);if(button)button.textContent='Stop recording';
+ }catch(err){alphabetRecorderStream?.getTracks().forEach(track=>track.stop());alphabetRecorderStream=null;alphabetRecorder=null;alphabetRecordingTarget=null;flash('Microphone permission is needed to record');}
 }
-async function toggleAlphabetRecording(index){
-  if(alphabetRecorder && alphabetRecorder.state==='recording'){
-    if(alphabetRecordingIndex===index){alphabetRecorder.stop();return;}
-    flash('Stop the current recording first');return;
-  }
-  if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder){flash('Voice recording is not supported in this browser');return;}
-  try{
-    alphabetRecorderStream=await navigator.mediaDevices.getUserMedia({audio:true});
-    const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(type=>MediaRecorder.isTypeSupported(type));
-    alphabetRecorder=mime?new MediaRecorder(alphabetRecorderStream,{mimeType:mime}):new MediaRecorder(alphabetRecorderStream);
-    alphabetRecordingIndex=index;
-    const chunks=[];
-    alphabetRecorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
-    alphabetRecorder.onstop=async()=>{
-      const recorder=alphabetRecorder,recordedIndex=alphabetRecordingIndex;
-      const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
-      alphabetRecorderStream?.getTracks().forEach(track=>track.stop());
-      alphabetRecorderStream=null;alphabetRecorder=null;alphabetRecordingIndex=null;
-      const status=document.getElementById('alphabet-recording-status-'+recordedIndex);
-      if(status)status.textContent='Uploading recording...';
-      try{
-        if(!blob.size)throw new Error('Empty recording');
-        const ext=(blob.type.split('/')[1]||'webm').split(';')[0];
-        const file=new File([blob],`alphabet-sound-${recordedIndex+1}.${ext}`,{type:blob.type});
-        const url=await uploadToCloudinary(file);
-        state.alphabetEditing.letters[recordedIndex].audioUrl=url;
-        render();flash(state.lang==='am'?'ድምፅ ተጭኗል':'Voice recording uploaded');
-      }catch(err){
-        const el=document.getElementById('alphabet-recording-status-'+recordedIndex);
-        if(el)el.textContent='';
-        flash('Recording upload failed');
-      }
-    };
-    alphabetRecorder.start();
-    const status=document.getElementById('alphabet-recording-status-'+index);
-    if(status)status.textContent='Recording... tap Stop recording when finished.';
-    const button=document.querySelector('[data-act="record-alphabet-audio"][data-i="'+index+'"]');
-    if(button)button.textContent='Stop recording';
-  }catch(err){
-    alphabetRecorderStream?.getTracks().forEach(track=>track.stop());
-    alphabetRecorderStream=null;alphabetRecorder=null;alphabetRecordingIndex=null;
-    flash('Microphone permission is needed to record');
-  }
-}
-
 
 let state = {
   screen: 'auth', authMode: 'signin', username: null, uid: null, userProgress: {},
@@ -1275,7 +1197,7 @@ function itemEditor(it, i){
   const hint = it.type === 'video' ? 'Video URL' : it.type === 'image' ? 'Image URL' : 'Audio URL';
   return `<div class="edit-box"><div class="row between"><span class="chip">${it.type === 'video' ? t('video') : it.type === 'image' ? t('image') : t('audio')}</span><button class="danger sm" data-act="del-item" data-i="${i}">✕</button></div>
   <input data-field="item-url" data-i="${i}" placeholder="${hint}" value="${esc(it.url||'')}">
-  <input type="file" data-upload="${it.type}" data-i="${i}" accept="${it.type==='video'?'video/*':it.type==='image'?'image/*':'audio/*'}"></div>`;
+  <input type="file" data-upload="${it.type}" data-i="${i}" accept="${it.type==='video'?'video/*':it.type==='image'?'image/*':'audio/*'}">${it.type==='audio'?'<button class="ghost sm" type="button" data-act="record-audio-target" data-target="item" data-i="'+i+'">🎙 Record voice</button><span class="muted small" id="record-status-item-'+i+'"></span>':''}</div>`;
 }
 
 function questionEditor(q, qi){
@@ -1290,7 +1212,7 @@ function questionEditor(q, qi){
         <input data-field="q-opt" data-qi="${qi}" data-oi="${oi}" value="${esc(o.text)}" placeholder="${t('textOption')}">
       </div>
       <div class="row">
-        <input type="file" data-upload-qopt-audio="${qi}" data-oi="${oi}" accept="audio/*" style="margin:0; padding:6px; font-size:12px;">
+        <input type="file" data-upload-qopt-audio="${qi}" data-oi="${oi}" accept="audio/*" style="margin:0; padding:6px; font-size:12px;"><button class="ghost sm" type="button" data-act="record-audio-target" data-target="qopt" data-qi="${qi}" data-oi="${oi}">🎙 Record voice</button><span class="muted small" id="record-status-qopt-${qi}-${oi}"></span>
         ${o.audioUrl ? `<span class="small" style="color:var(--accent);margin-left:8px;">${t('audioAttached')}</span>` : ''}
       </div>
     </div>
@@ -1417,7 +1339,13 @@ document.addEventListener('click', async e => {
   if(act === 'retry-startup') { location.reload(); return; }
   if(act === 'cancel-alphabet-crop'){closeAlphabetCropper();return;}
   if(act === 'confirm-alphabet-crop'){await finishAlphabetCrop();return;}
-  if(act === 'record-alphabet-audio'){if(state.username!==TEACHER_EMAIL||!state.alphabetEditing)return;await toggleAlphabetRecording(Number(el.dataset.i));return;}
+  if(act === 'record-alphabet-audio'){if(state.username!==TEACHER_EMAIL||!state.alphabetEditing)return;const i=Number(el.dataset.i);await toggleAudioRecording('alphabet-'+i,url=>{state.alphabetEditing.letters[i].audioUrl=url;},'alphabet-recording-status-'+i,'[data-act="record-alphabet-audio"][data-i="'+i+'"]');return;}
+  if(act === 'record-audio-target'){
+    if(state.username!==TEACHER_EMAIL||!state.editing)return;const target=el.dataset.target;
+    if(target==='qopt'){const qi=Number(el.dataset.qi),oi=Number(el.dataset.oi),key='qopt-'+qi+'-'+oi;await toggleAudioRecording(key,url=>{state.editing.quiz[qi].options[oi].audioUrl=url;},'record-status-'+key,'[data-act="record-audio-target"][data-target="qopt"][data-qi="'+qi+'"][data-oi="'+oi+'"]');}
+    else if(target==='item'){const i=Number(el.dataset.i),key='item-'+i;await toggleAudioRecording(key,url=>{state.editing.items[i].url=url;},'record-status-'+key,'[data-act="record-audio-target"][data-target="item"][data-i="'+i+'"]');}
+    return;
+  }
 
   if(act === 'toggle-lang') {
     state.lang = state.lang === 'am' ? 'en' : 'am';
@@ -1776,7 +1704,7 @@ document.addEventListener('change', async e => {
   const t = e.target;
   if(t.dataset.alphabetAnswer !== undefined && state.alphabetEditing){state.alphabetEditing.quiz[Number(t.dataset.alphabetAnswer)].answer=Number(t.dataset.oi);return;}
   if(t.dataset.uploadAlphabetImage !== undefined && state.alphabetEditing && state.username === TEACHER_EMAIL) {
-    const file=t.files && t.files[0]; if(!file) return; const i=Number(t.dataset.uploadAlphabetImage); if(!file.type.startsWith('image/')) return flash('Please choose an image file'); openAlphabetCropper(file,i); return;
+    const file=t.files && t.files[0]; if(!file) return; const i=Number(t.dataset.uploadAlphabetImage); if(!file.type.startsWith('image/')) return flash('Please choose an image file'); openAlphabetCropper(file,url=>{state.alphabetEditing.letters[i].imageUrl=url;},'letter image'); return;
   }
   if(t.dataset.uploadAlphabetAudio !== undefined && state.alphabetEditing && state.username === TEACHER_EMAIL) {
     const file=t.files && t.files[0]; if(!file) return; const i=Number(t.dataset.uploadAlphabetAudio); state.uploading=true; render();
@@ -1787,14 +1715,9 @@ document.addEventListener('change', async e => {
   if(t.dataset.answer !== undefined && state.editing){ state.editing.quiz[Number(t.dataset.answer)].answer = Number(t.dataset.oi); return; }
   
   if(t.dataset.uploadQimage !== undefined && state.editing){
-    const file = t.files && t.files[0]; if(!file) return;
-    state.uploading = true; render();
-    try {
-      const url = await uploadToCloudinary(file);
-      state.editing.quiz[Number(t.dataset.uploadQimage)].imageUrl = url;
-      state.uploading = false; render(); flash(t('successFileUpload'));
-    } catch(err) { state.uploading = false; render(); flash(t('errorFileUpload')); }
-    return;
+    const file=t.files&&t.files[0];if(!file)return;const qi=Number(t.dataset.uploadQimage);
+    if(!file.type.startsWith('image/'))return flash('Please choose an image file');
+    openAlphabetCropper(file,url=>{state.editing.quiz[qi].imageUrl=url;},'question image');return;
   }
 
   if(t.dataset.uploadQoptAudio !== undefined && state.editing){
@@ -1811,13 +1734,10 @@ document.addEventListener('change', async e => {
   }
 
   if(t.dataset.upload && state.editing){
-    const file = t.files && t.files[0]; if(!file) return;
-    state.uploading = true; render();
-    try {
-      const url = await uploadToCloudinary(file);
-      state.editing.items[Number(t.dataset.i)].url = url;
-      state.uploading = false; render(); flash(t('successFileUpload'));
-    } catch(err) { state.uploading = false; render(); flash(t('errorFileUpload')); }
+    const file=t.files&&t.files[0];if(!file)return;const i=Number(t.dataset.i),item=state.editing.items[i];
+    if(item.type==='image'){if(!file.type.startsWith('image/'))return flash('Please choose an image file');openAlphabetCropper(file,url=>{state.editing.items[i].url=url;},'lesson image');return;}
+    state.uploading=true;render();try{const url=await uploadToCloudinary(file);state.editing.items[i].url=url;state.uploading=false;render();flash(t('successFileUpload'));}
+    catch(err){state.uploading=false;render();flash(t('errorFileUpload'));}
   }
 });
 
