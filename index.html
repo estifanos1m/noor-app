@@ -973,7 +973,7 @@ function teacherGateView(){
 }
 
 function teacherView(){
-  const activeUsers = state.allUsers.filter(u => !state.blockedEmails.includes(u.email));
+  const activeUsers = state.allUsers.filter(u => !state.blockedUserIds.includes(u.uid) && !state.blockedEmails.includes(u.email));
   const pendingUsers = activeUsers.filter(u => u.status === 'pending');
   const pendingPayments = activeUsers.filter(u => isDue(u.joinedDate, u.paymentStatus, u.status) && u.paymentStatus === 'pending');
   const dueUsers = activeUsers.filter(u => isDue(u.joinedDate, u.paymentStatus, u.status) && u.paymentStatus !== 'pending');
