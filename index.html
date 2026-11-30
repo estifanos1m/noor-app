@@ -623,21 +623,39 @@ let alphabetRecorderStream = null;
 let alphabetRecordingTarget = null;
 function drawAlphabetCropPreview(){
  const c=alphabetCropSession,canvas=document.getElementById('alphabet-crop-preview');if(!c||!canvas||!c.image)return;
- const zoom=Number(document.getElementById('alphabet-crop-zoom')?.value||1),px=Number(document.getElementById('alphabet-crop-x')?.value||50)/100,py=Number(document.getElementById('alphabet-crop-y')?.value||50)/100,size=Math.min(c.image.naturalWidth,c.image.naturalHeight)/zoom,sx=(c.image.naturalWidth-size)*px,sy=(c.image.naturalHeight-size)*py;
- canvas.width=320;canvas.height=320;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,320,320);ctx.drawImage(c.image,sx,sy,size,size,0,0,320,320);
+ const ctx=canvas.getContext('2d'),w=320,h=320,scale=Math.min(w/c.image.naturalWidth,h/c.image.naturalHeight),iw=c.image.naturalWidth*scale,ih=c.image.naturalHeight*scale,ox=(w-iw)/2,oy=(h-ih)/2;
+ c.cropView={scale,ox,oy,iw,ih};if(!c.cropRect)c.cropRect={x:ox+iw*.08,y:oy+ih*.08,w:iw*.84,h:ih*.84};
+ canvas.width=w;canvas.height=h;ctx.clearRect(0,0,w,h);ctx.fillStyle='#071b18';ctx.fillRect(0,0,w,h);ctx.drawImage(c.image,ox,oy,iw,ih);
+ const r=c.cropRect;ctx.fillStyle='rgba(0,0,0,.52)';ctx.fillRect(0,0,w,h);ctx.clearRect(r.x,r.y,r.w,r.h);ctx.drawImage(c.image,(r.x-ox)/scale,(r.y-oy)/scale,r.w/scale,r.h/scale,r.x,r.y,r.w,r.h);
+ ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.fillStyle='#fff';
+ [[r.x+r.w/2,r.y],[r.x+r.w,r.y+r.h/2],[r.x+r.w/2,r.y+r.h],[r.x,r.y+r.h/2],[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]].forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill()});
+}
+function setupAlphabetCropDrag(){
+ const canvas=document.getElementById('alphabet-crop-preview');if(!canvas)return;let drag=null,start=null;
+ const point=e=>{const b=canvas.getBoundingClientRect();return{x:(e.clientX-b.left)*320/b.width,y:(e.clientY-b.top)*320/b.height}};
+ canvas.onpointerdown=e=>{const p=point(e),r=alphabetCropSession.cropRect,near=(a,b)=>Math.abs(a-b)<14;let edge='';
+ if(near(p.x,r.x))edge+='l';else if(near(p.x,r.x+r.w))edge+='r';
+ if(near(p.y,r.y))edge+='t';else if(near(p.y,r.y+r.h))edge+='b';
+ if(!edge&&p.x>r.x&&p.x<r.x+r.w&&p.y>r.y&&p.y<r.y+r.h)edge='move';
+ if(!edge)return;drag=edge;start={...p,rect:{...r}};canvas.setPointerCapture(e.pointerId);e.preventDefault()};
+ canvas.onpointermove=e=>{if(!drag)return;const p=point(e),dx=p.x-start.x,dy=p.y-start.y,r={...start.rect},v=alphabetCropSession.cropView,min=28,left=v.ox,top=v.oy,right=v.ox+v.iw,bottom=v.oy+v.ih;
+ if(drag==='move'){r.x=Math.max(left,Math.min(right-r.w,start.rect.x+dx));r.y=Math.max(top,Math.min(bottom-r.h,start.rect.y+dy))}
+ else{if(drag.includes('l')){const x=Math.max(left,Math.min(r.x+r.w-min,start.rect.x+dx));r.w+=r.x-x;r.x=x}if(drag.includes('r'))r.w=Math.max(min,Math.min(right-r.x,start.rect.w+dx));if(drag.includes('t')){const y=Math.max(top,Math.min(r.y+r.h-min,start.rect.y+dy));r.h+=r.y-y;r.y=y}if(drag.includes('b'))r.h=Math.max(min,Math.min(bottom-r.y,start.rect.h+dy))}
+ alphabetCropSession.cropRect=r;drawAlphabetCropPreview()};
+ const stop=()=>{drag=null;start=null};canvas.onpointerup=stop;canvas.onpointercancel=stop;
 }
 function openAlphabetCropper(file,apply,label='image'){
  if(alphabetCropSession?.url)URL.revokeObjectURL(alphabetCropSession.url);
  const url=URL.createObjectURL(file),image=new Image();alphabetCropSession={file,url,image,apply};
  image.onload=()=>{const overlay=document.createElement('div');overlay.id='alphabet-crop-overlay';overlay.className='modal-overlay';overlay.style.zIndex='10020';
- overlay.innerHTML=`<div class="modal-box" style="max-width:440px;max-height:90vh;overflow:auto"><h3 style="margin:0 0 10px">Crop ${label}</h3><p class="muted small">Adjust the square crop before uploading.</p><canvas id="alphabet-crop-preview" width="320" height="320" style="display:block;width:min(100%,320px);aspect-ratio:1;margin:12px auto;border-radius:12px;background:#071b18"></canvas><label>Zoom</label><input id="alphabet-crop-zoom" type="range" min="1" max="3" step="0.05" value="1"><label>Horizontal position</label><input id="alphabet-crop-x" type="range" min="0" max="100" value="50"><label>Vertical position</label><input id="alphabet-crop-y" type="range" min="0" max="100" value="50"><div class="row" style="gap:10px;margin-top:16px"><button class="ghost" style="flex:1" data-act="cancel-alphabet-crop">Cancel</button><button style="flex:1" data-act="confirm-alphabet-crop">Crop & upload</button></div></div>`;
- document.body.appendChild(overlay);drawAlphabetCropPreview();};
+ overlay.innerHTML=`<div class="modal-box" style="max-width:440px;max-height:90vh;overflow:auto"><h3 style="margin:0 0 10px">Crop ${label}</h3><p class="muted small">Drag any of the four sides or corners to adjust the crop. Drag inside to move it.</p><canvas id="alphabet-crop-preview" width="320" height="320" style="display:block;width:min(100%,320px);aspect-ratio:1;margin:12px auto;border-radius:12px;background:#071b18;touch-action:none;cursor:crosshair"></canvas><div class="row" style="gap:10px;margin-top:16px"><button class="ghost" style="flex:1" data-act="cancel-alphabet-crop">Cancel</button><button style="flex:1" data-act="confirm-alphabet-crop">Crop & upload</button></div></div>`;
+ document.body.appendChild(overlay);drawAlphabetCropPreview();setupAlphabetCropDrag();};
  image.onerror=()=>{URL.revokeObjectURL(url);alphabetCropSession=null;flash('Could not open this image');};image.src=url;
 }
 async function finishAlphabetCrop(){
  const c=alphabetCropSession;if(!c?.image)return;const canvas=document.getElementById('alphabet-crop-preview');if(!canvas)return;state.uploading=true;
  const button=document.querySelector('[data-act="confirm-alphabet-crop"]');if(button){button.disabled=true;button.textContent='Uploading...';}
- try{const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.9));if(!blob)throw new Error('Crop failed');const file=new File([blob],'cropped-image.jpg',{type:'image/jpeg'});const url=await uploadToCloudinary(file);c.apply(url);closeAlphabetCropper();state.uploading=false;render();flash(state.lang==='am'?'ምስል ተጭኗል':'Cropped image uploaded');}
+ try{const r=c.cropRect,v=c.cropView,sourceX=(r.x-v.ox)/v.scale,sourceY=(r.y-v.oy)/v.scale,sourceW=r.w/v.scale,sourceH=r.h/v.scale,out=document.createElement('canvas');out.width=Math.max(1,Math.round(sourceW));out.height=Math.max(1,Math.round(sourceH));out.getContext('2d').drawImage(c.image,sourceX,sourceY,sourceW,sourceH,0,0,out.width,out.height);const blob=await new Promise(resolve=>out.toBlob(resolve,'image/jpeg',0.9));if(!blob)throw new Error('Crop failed');const file=new File([blob],'cropped-image.jpg',{type:'image/jpeg'});const url=await uploadToCloudinary(file);c.apply(url);closeAlphabetCropper();state.uploading=false;render();flash(state.lang==='am'?'ምስል ተጭኗል':'Cropped image uploaded');}
  catch(err){state.uploading=false;if(button){button.disabled=false;button.textContent='Crop & upload';}flash(state.lang==='am'?'መጫን አልተሳካም':'Image upload failed');}
 }
 function closeAlphabetCropper(){document.getElementById('alphabet-crop-overlay')?.remove();if(alphabetCropSession?.url)URL.revokeObjectURL(alphabetCropSession.url);alphabetCropSession=null;}
