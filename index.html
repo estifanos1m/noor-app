@@ -286,11 +286,15 @@ const CLOUDINARY_CLOUD_NAME = 'bzk8vaxp';
 const CLOUDINARY_UPLOAD_PRESET = 'noor_uploads';
 const K_SETTINGS = 'noor_settings_v1';
 const TEACHER_EMAIL = 'yasinmubarek75@gmail.com';
-const PAYMENT_CYCLE_DAYS = 60; 
+const DEFAULT_PAYMENT_CYCLE_MONTHS = 2;
+const paymentMonths = u => [1,2,3].includes(Number(u?.paymentCycleMonths)) ? Number(u.paymentCycleMonths) : DEFAULT_PAYMENT_CYCLE_MONTHS;
+const paymentCycleDays = u => paymentMonths(u) * 30; 
 
 const translations = {
   am: {
     appName: 'ኑር',
+    paymentCycle: 'የክፍያ ጊዜ',
+    oneMonth: '1 ወር', twoMonths: '2 ወር', threeMonths: '3 ወር',
     tagline: 'ተማር · ደረጃ ከፍ አድርግ · አድግ',
     login: 'ግባ',
     signup: 'አካውንት ፍጠር',
@@ -438,6 +442,8 @@ const translations = {
   },
   en: {
     appName: 'Noor',
+    paymentCycle: 'Payment cycle',
+    oneMonth: '1 month', twoMonths: '2 months', threeMonths: '3 months',
     tagline: 'Learn · Level up · Grow',
     login: 'Sign In',
     signup: 'Create Account',
@@ -553,7 +559,7 @@ const translations = {
     accessDenied: 'Access Denied',
     wrongPin: 'Wrong PIN',
     confirmApprove: 'Approve this student to start learning?',
-    confirmRenew: 'Approve payment and unlock this student for 60 days?',
+    confirmRenew: 'Approve payment and unlock this student for {days} days?',
     confirmBlock: 'Block this user?',
     confirmUnblock: 'Unblock this user?',
     confirmDelete: 'Delete this level and all its content?',
@@ -784,7 +790,7 @@ async function checkSecurityAndPayments(user) {
 
       if (user.email !== TEACHER_EMAIL && userStatus === 'approved') {
         const days = getDaysSince(userData.joinedDate);
-        if (days >= PAYMENT_CYCLE_DAYS && state.paymentStatus !== 'active') {
+        if (days >= paymentCycleDays(userData) && state.paymentStatus !== 'active') {
           const paySnap = await getStartupDoc(doc(db, 'config', 'paymentDetails'));
           if (paySnap.exists()) state.paymentDetails = paySnap.data().text || t('contactTeacher');
           state.isPaymentBlocked = true;
@@ -822,8 +828,8 @@ function getDaysSince(dateStr) {
   return Math.floor(diffTime / (1000 * 60 * 60 * 24));
 }
 
-function isDue(dateStr, status, userStatus) {
-  return userStatus === 'approved' && getDaysSince(dateStr) >= PAYMENT_CYCLE_DAYS && status !== 'active';
+function isDue(dateStr, status, userStatus, cycleMonths = DEFAULT_PAYMENT_CYCLE_MONTHS) {
+  return userStatus === 'approved' && getDaysSince(dateStr) >= ([1,2,3].includes(Number(cycleMonths)) ? Number(cycleMonths) : DEFAULT_PAYMENT_CYCLE_MONTHS) * 30 && status !== 'active';
 }
 
 // --- VIEWS ---
@@ -845,7 +851,7 @@ function authView(){
     <label>${t('password')}</label>
     <input id="auth-pass" type="password" placeholder="${t('passPlaceholder')}">
     
-    ${state.authMode==='signup' ? `<label>${t('confirmPass')}</label><input id="auth-pass2" type="password" placeholder="${t('confirmPassPlaceholder')}">` : ''}
+    ${state.authMode==='signup' ? `<label>${t('paymentCycle')}</label><select id="signup-payment-cycle"><option value="1">${t('oneMonth')}</option><option value="2" selected>${t('twoMonths')}</option><option value="3">${t('threeMonths')}</option></select><label>${t('confirmPass')}</label><input id="auth-pass2" type="password" placeholder="${t('confirmPassPlaceholder')}">` : ''}
     <button class="big" data-act="auth-submit" id="btn-auth">${state.authMode==='signin' ? t('login') : t('createAccount')}</button>
   </div>`;
 }
@@ -1035,7 +1041,7 @@ function teacherGateView(){
 function teacherView(){
   const activeUsers = state.allUsers.filter(u => !state.blockedUserIds.includes(u.uid) && !state.blockedEmails.includes(u.email));
   const pendingUsers = activeUsers.filter(u => u.status === 'pending');
-  const pendingPayments = activeUsers.filter(u => isDue(u.joinedDate, u.paymentStatus, u.status) && u.paymentStatus === 'pending');
+  const pendingPayments = activeUsers.filter(u => isDue(u.joinedDate, u.paymentStatus, u.status, paymentMonths(u)) && u.paymentStatus === 'pending');
   const dueUsers = activeUsers.filter(u => isDue(u.joinedDate, u.paymentStatus, u.status) && u.paymentStatus !== 'pending');
   
   let alertHtml = '';
@@ -1100,7 +1106,9 @@ function manageStudentsView(){
   const renderUserRow = (u, type) => {
     const days = getDaysSince(u.joinedDate);
     const status = u.paymentStatus || 'active';
-    const isOverdue = days >= PAYMENT_CYCLE_DAYS;
+    const cycleMonths = paymentMonths(u);
+    const cycleDays = cycleMonths * 30;
+    const isOverdue = days >= cycleDays;
     
     let statusBadge = '';
     if (type === 'blocked') {
@@ -1130,7 +1138,7 @@ function manageStudentsView(){
         }
       </div>
       <div class="row between">
-        <span class="muted small">${t('joined')} ${u.joinedDate ? new Date(u.joinedDate).toLocaleDateString() : t('unknown')}</span>
+        <span class="muted small">${t('joined')} ${u.joinedDate ? new Date(u.joinedDate).toLocaleDateString() : t('unknown')} · ${cycleMonths} ${state.lang==='am'?'ወር':'month(s)'}</span>
         ${statusBadge}
       </div>
     </div>`;
@@ -1492,7 +1500,7 @@ document.addEventListener('click', async e => {
   if(act === 'renew-user') {
     if(state.username !== TEACHER_EMAIL) return;
     const targetUid = el.dataset.uid;
-    if(!confirm(t('confirmRenew'))) return;
+    if(!confirm(t('confirmRenew').replace('60', String(paymentCycleDays(state.allUsers.find(u=>u.uid===targetUid)||{}))).replace('{days}', String(paymentCycleDays(state.allUsers.find(u=>u.uid===targetUid)||{}))))) return;
     try {
       await setDoc(doc(db, 'users', targetUid), { joinedDate: new Date().toISOString(), paymentStatus: 'active' }, { merge: true });
       flash(t('successRenew'));
@@ -1565,6 +1573,7 @@ document.addEventListener('click', async e => {
     try {
       if(state.authMode === 'signup'){
         const p2 = document.getElementById('auth-pass2')?.value || '';
+        state.signupPaymentCycleMonths = Number(document.getElementById('signup-payment-cycle')?.value || 2);
         if(p !== p2) { btn.disabled = false; btn.innerText = t('createAccount'); return flash(t('passMismatch')); }
         await createUserWithEmailAndPassword(auth, email, p);
       } else { await signInWithEmailAndPassword(auth, email, p); }
@@ -1806,6 +1815,7 @@ onAuthStateChanged(auth, async (user) => {
         let updates = {};
         if (!docSnap.data().joinedDate) updates.joinedDate = new Date().toISOString();
         if (!docSnap.data().email) updates.email = user.email;
+        if (!docSnap.data().paymentCycleMonths) updates.paymentCycleMonths = DEFAULT_PAYMENT_CYCLE_MONTHS;
         if (!docSnap.data().status) updates.status = 'pending'; 
         
         if (Object.keys(updates).length > 0) await setDoc(docRef, updates, { merge: true });
@@ -1817,7 +1827,8 @@ onAuthStateChanged(auth, async (user) => {
             email: user.email, 
             progress: {}, 
             status: 'pending', 
-            paymentStatus: 'active' 
+            paymentStatus: 'active',
+            paymentCycleMonths: [1,2,3].includes(Number(state.signupPaymentCycleMonths)) ? Number(state.signupPaymentCycleMonths) : 2
         });
         state.userProgress = {};
         state.alphabetProgress = {}; state.quizLocks={}; state.alphabetQuizLocks={};
