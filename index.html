@@ -352,7 +352,7 @@ const translations = {
     pendingDesc: 'እነዚህ ተማሪዎች አሁን አካውንት ፈጥረዋል። ከከፈሉ በኋላ አጽድቅ የሚለውን ይጫኑ።',
     approve: 'አጽድቅ',
     activeStudents: 'ንቁ ተማሪዎች',
-    activeDesc: 'አንድ ተማሪ ወርሃዊ ክፍያውን ሲከፍል የ60 ቀን ቆጣሪውን ለመጀመር አድስ የሚለውን ይጫኑ።',
+    activeDesc: 'ተማሪው የመረጠውን የክፍያ ጊዜ መሠረት አድስ የሚለውን ይጫኑ።',
     noActive: 'ንቁ ተማሪዎች የሉም።',
     blockedStudents: 'የታገዱ ተማሪዎች',
     noBlocked: 'የታገዱ ተማሪዎች የሉም።',
@@ -377,7 +377,7 @@ const translations = {
     paymentWaiting: 'ክፍያ በመጠባበቅ ላይ',
     paymentWaitingDesc: 'እንደከፈሉ ምልክት አድርገዋል። እባክዎ መምህሩ አረጋግጠው አካውንትዎን እስኪከፍቱ ይጠብቁ።',
     appLocked: 'መተግበሪያው ተቆልፏል',
-    appLockedDesc: 'የ60 ቀን ምዝገባዎ አልቋል። እባክዎ መማርዎን ለመቀጠል ይክፈሉ።',
+    appLockedDesc: 'የክፍያ ጊዜዎ አልቋል። እባክዎ መማርዎን ለመቀጠል ይክፈሉ።',
     iPaid: 'ከፍያለሁ',
     howToInstall: 'እንዴት እንደሚጫኑ',
     iosInstall: '<p><strong>በiPhone (Safari) ላይ፡</strong></p><p>1. ከታች ያለውን የ<strong>አጋራ (Share)</strong> ምልክት ይጫኑ።</p><p>2. ወደታች ወርደው <strong>"Add to Home Screen"</strong> የሚለውን ይጫኑ።</p>',
@@ -501,7 +501,7 @@ const translations = {
     pendingDesc: 'These students just created an account. Tap Approve once they have paid.',
     approve: 'Approve',
     activeStudents: 'Active Students',
-    activeDesc: 'If a student pays their monthly fee, tap Renew to reset their 60-day timer.',
+    activeDesc: 'When a student pays, tap Renew to restart the timer for their selected payment cycle.',
     noActive: 'No active students.',
     blockedStudents: 'Blocked Students',
     noBlocked: 'No blocked students.',
@@ -526,7 +526,7 @@ const translations = {
     paymentWaiting: 'Payment Pending',
     paymentWaitingDesc: 'You have marked this as paid. Please wait for the teacher to verify and unlock your account.',
     appLocked: 'App Locked',
-    appLockedDesc: 'Your 60-day subscription has ended. Please pay to continue learning.',
+    appLockedDesc: 'Your payment period has ended. Please pay to continue learning.',
     iPaid: 'I Have Paid',
     howToInstall: 'How to Install',
     iosInstall: '<p><strong>On iPhone (Safari):</strong></p><p>1. Tap the <strong>Share button</strong>.</p><p>2. Scroll down and tap <strong>"Add to Home Screen"</strong>.</p>',
@@ -1132,7 +1132,7 @@ function manageStudentsView(){
           : type === 'pending'
             ? `<button class="renew sm" data-act="approve-user" data-uid="${u.uid}">${t('approve')}</button>`
             : `<div class="row">
-                ${isOverdue ? `<button class="renew sm" data-act="renew-user" data-uid="${u.uid}">${t('renew60')}</button>` : ''}
+                ${isOverdue ? `<button class="renew sm" data-act="renew-user" data-uid="${u.uid}">${state.lang==='am'?'ለ'+cycleDays+' ቀናት አድስ':'Renew '+cycleDays+'d'}</button>` : ''}
                 <button class="danger sm" data-act="block-user" data-uid="${esc(u.uid)}">${t('block')}</button>
               </div>`
         }
