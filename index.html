@@ -287,7 +287,7 @@ const CLOUDINARY_UPLOAD_PRESET = 'noor_uploads';
 const K_SETTINGS = 'noor_settings_v1';
 const TEACHER_EMAIL = 'yasinmubarek75@gmail.com';
 const DEFAULT_PAYMENT_CYCLE_MONTHS = 2;
-const paymentMonths = u => [1,2,3].includes(Number(u?.paymentCycleMonths)) ? Number(u.paymentCycleMonths) : DEFAULT_PAYMENT_CYCLE_MONTHS;
+const paymentMonths = () => DEFAULT_PAYMENT_CYCLE_MONTHS;
 const paymentCycleDays = u => paymentMonths(u) * 30; 
 
 const translations = {
@@ -851,7 +851,7 @@ function authView(){
     <label>${t('password')}</label>
     <input id="auth-pass" type="password" placeholder="${t('passPlaceholder')}">
     
-    ${state.authMode==='signup' ? `<label>${t('paymentCycle')}</label><select id="signup-payment-cycle"><option value="1">${t('oneMonth')}</option><option value="2" selected>${t('twoMonths')}</option><option value="3">${t('threeMonths')}</option></select><label>${t('confirmPass')}</label><input id="auth-pass2" type="password" placeholder="${t('confirmPassPlaceholder')}">` : ''}
+    ${state.authMode==='signup' ? `<label>${t('confirmPass')}</label><input id="auth-pass2" type="password" placeholder="${t('confirmPassPlaceholder')}">` : ''}
     <button class="big" data-act="auth-submit" id="btn-auth">${state.authMode==='signin' ? t('login') : t('createAccount')}</button>
   </div>`;
 }
@@ -1573,7 +1573,6 @@ document.addEventListener('click', async e => {
     try {
       if(state.authMode === 'signup'){
         const p2 = document.getElementById('auth-pass2')?.value || '';
-        state.signupPaymentCycleMonths = Number(document.getElementById('signup-payment-cycle')?.value || 2);
         if(p !== p2) { btn.disabled = false; btn.innerText = t('createAccount'); return flash(t('passMismatch')); }
         await createUserWithEmailAndPassword(auth, email, p);
       } else { await signInWithEmailAndPassword(auth, email, p); }
@@ -1815,7 +1814,6 @@ onAuthStateChanged(auth, async (user) => {
         let updates = {};
         if (!docSnap.data().joinedDate) updates.joinedDate = new Date().toISOString();
         if (!docSnap.data().email) updates.email = user.email;
-        if (!docSnap.data().paymentCycleMonths) updates.paymentCycleMonths = DEFAULT_PAYMENT_CYCLE_MONTHS;
         if (!docSnap.data().status) updates.status = 'pending'; 
         
         if (Object.keys(updates).length > 0) await setDoc(docRef, updates, { merge: true });
@@ -1827,8 +1825,7 @@ onAuthStateChanged(auth, async (user) => {
             email: user.email, 
             progress: {}, 
             status: 'pending', 
-            paymentStatus: 'active',
-            paymentCycleMonths: [1,2,3].includes(Number(state.signupPaymentCycleMonths)) ? Number(state.signupPaymentCycleMonths) : 2
+            paymentStatus: 'active'
         });
         state.userProgress = {};
         state.alphabetProgress = {}; state.quizLocks={}; state.alphabetQuizLocks={};
