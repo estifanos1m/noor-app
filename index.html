@@ -286,9 +286,9 @@ const CLOUDINARY_CLOUD_NAME = 'bzk8vaxp';
 const CLOUDINARY_UPLOAD_PRESET = 'noor_uploads';
 const K_SETTINGS = 'noor_settings_v1';
 const TEACHER_EMAIL = 'yasinmubarek75@gmail.com';
-const DEFAULT_PAYMENT_CYCLE_MONTHS = 2;
-const paymentMonths = () => DEFAULT_PAYMENT_CYCLE_MONTHS;
-const paymentCycleDays = u => paymentMonths(u) * 30; 
+const DEFAULT_PAYMENT_CYCLE_MONTHS = 3;
+const paymentMonths = () => 3;
+const paymentCycleDays = u => 90; 
 
 const translations = {
   am: {
@@ -507,7 +507,7 @@ const translations = {
     noBlocked: 'No blocked students.',
     unblock: 'Unblock',
     block: 'Block',
-    renew60: 'Renew 60d',
+    renew60: 'Renew 90d',
     blockedByTeacher: 'Blocked by Teacher',
     awaitingApproval: 'Awaiting Approval',
     paymentPending: '🟡 PENDING PAYMENT',
@@ -828,8 +828,8 @@ function getDaysSince(dateStr) {
   return Math.floor(diffTime / (1000 * 60 * 60 * 24));
 }
 
-function isDue(dateStr, status, userStatus, cycleMonths = DEFAULT_PAYMENT_CYCLE_MONTHS) {
-  return userStatus === 'approved' && getDaysSince(dateStr) >= ([1,2,3].includes(Number(cycleMonths)) ? Number(cycleMonths) : DEFAULT_PAYMENT_CYCLE_MONTHS) * 30 && status !== 'active';
+function isDue(dateStr, status, userStatus) {
+  return userStatus === 'approved' && getDaysSince(dateStr) >= 90 && status !== 'active';
 }
 
 // --- VIEWS ---
@@ -1107,7 +1107,7 @@ function manageStudentsView(){
     const days = getDaysSince(u.joinedDate);
     const status = u.paymentStatus || 'active';
     const cycleMonths = paymentMonths(u);
-    const cycleDays = cycleMonths * 30;
+    const cycleDays = 90;
     const isOverdue = days >= cycleDays;
     
     let statusBadge = '';
