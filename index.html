@@ -258,7 +258,15 @@
   .alphabet-launch:active{filter:brightness(1.12);transform:scale(.99)}
   @media(min-width:560px){#app{padding-left:22px;padding-right:22px}.card{padding:21px}}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
-  </style>
+  
+/* Full-screen, larger touch workspace for the alphabet image cropper */
+.alphabet-crop-fullscreen{position:fixed!important;inset:0!important;width:100vw;height:100vh;height:100dvh;padding:0!important;margin:0!important;align-items:stretch!important;justify-content:stretch!important;overflow:hidden!important}
+.alphabet-crop-fullscreen-box{box-sizing:border-box;width:100vw!important;max-width:none!important;height:100vh;height:100dvh;max-height:none!important;margin:0!important;border-radius:0!important;border:0!important;padding:clamp(14px,3vw,28px)!important;display:flex;flex-direction:column;overflow:auto;gap:8px}
+.alphabet-crop-fullscreen-box #alphabet-crop-preview{display:block;width:min(100%,calc(100dvh - 230px))!important;height:auto!important;max-height:calc(100dvh - 230px)!important;aspect-ratio:1;margin:8px auto!important;flex:0 1 auto;border-radius:12px;background:#071b18;touch-action:none;cursor:crosshair}
+.alphabet-crop-actions{gap:10px!important;margin-top:auto!important;padding-top:10px;flex-shrink:0}
+.alphabet-crop-actions button{min-height:54px}
+@media(max-height:520px){.alphabet-crop-fullscreen-box{padding:10px!important}.alphabet-crop-fullscreen-box #alphabet-crop-preview{width:min(100%,calc(100dvh - 170px))!important;max-height:calc(100dvh - 170px)!important}.alphabet-crop-fullscreen-box h3{margin-bottom:2px!important}.alphabet-crop-fullscreen-box p{margin:0!important}}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -653,8 +661,8 @@ function setupAlphabetCropDrag(){
 function openAlphabetCropper(file,apply,label='image'){
  if(alphabetCropSession?.url)URL.revokeObjectURL(alphabetCropSession.url);
  const url=URL.createObjectURL(file),image=new Image();alphabetCropSession={file,url,image,apply};
- image.onload=()=>{const overlay=document.createElement('div');overlay.id='alphabet-crop-overlay';overlay.className='modal-overlay';overlay.style.zIndex='10020';
- overlay.innerHTML=`<div class="modal-box" style="max-width:440px;max-height:90vh;overflow:auto"><h3 style="margin:0 0 10px">Crop ${label}</h3><p class="muted small">Drag any of the four sides or corners to adjust the crop. Drag inside to move it.</p><canvas id="alphabet-crop-preview" width="320" height="320" style="display:block;width:min(100%,320px);aspect-ratio:1;margin:12px auto;border-radius:12px;background:#071b18;touch-action:none;cursor:crosshair"></canvas><div class="row" style="gap:10px;margin-top:16px"><button class="ghost" style="flex:1" data-act="cancel-alphabet-crop">Cancel</button><button style="flex:1" data-act="confirm-alphabet-crop">Crop & upload</button></div></div>`;
+ image.onload=()=>{const overlay=document.createElement('div');overlay.id='alphabet-crop-overlay';overlay.className='modal-overlay alphabet-crop-fullscreen';overlay.style.zIndex='10020';
+ overlay.innerHTML=`<div class="modal-box alphabet-crop-fullscreen-box"><h3 style="margin:0 0 10px">Crop ${label}</h3><p class="muted small">Drag any of the four sides or corners to adjust the crop. Drag inside to move it.</p><canvas id="alphabet-crop-preview" width="320" height="320"></canvas><div class="row alphabet-crop-actions"><button class="ghost" style="flex:1" data-act="cancel-alphabet-crop">Cancel</button><button style="flex:1" data-act="confirm-alphabet-crop">Crop & upload</button></div></div>`;
  document.body.appendChild(overlay);drawAlphabetCropPreview();setupAlphabetCropDrag();};
  image.onerror=()=>{URL.revokeObjectURL(url);alphabetCropSession=null;flash('Could not open this image');};image.src=url;
 }
