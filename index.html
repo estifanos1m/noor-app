@@ -689,7 +689,7 @@ async function toggleAudioRecording(targetKey,applyUrl,statusId,buttonSelector){
 let state = {
   screen: 'auth', authMode: 'signin', username: null, uid: null, userProgress: {},
   levels: [], levelId: null, quiz: null, teacherUnlocked: false, editing: null,
-  flash: null, loading: true, uploading: false, installPrompt: null, isStandalone: false, startupStalled: false, startupError: false,
+  flash: null, loading: true, uploading: false, installPrompt: null, teacherPinSetupMode:false, isStandalone: false, startupStalled: false, startupError: false,
   allUsers: [], blockedEmails: [], blockedUserIds: [], paymentDetails: '', 
   isPaymentBlocked: false, isPendingApproval: false, paymentStatus: 'active', userJoinedDate: null,
   isAppBlurred: false, showInstallGuide: false,
@@ -1042,8 +1042,12 @@ function quizView(){
 }
 
 function teacherGateView(){
+  const setup = state.teacherPinSetupMode;
   return `<div class="topbar"><button class="ghost sm" data-act="go-home">← ${t('back')}</button></div>
-  <div class="card"><h2>${t('teacherAccess')}</h2><input id="pin-input" type="password" placeholder="${t('pin')}"><button class="big" data-act="pin-check">${t('unlock')}</button></div>`;
+  <div class="card"><h2>${setup ? 'Set a new teacher PIN' : t('teacherAccess')}</h2>
+  <input id="pin-input" type="password" inputmode="numeric" placeholder="${setup ? 'Enter new PIN (at least 4 characters)' : t('pin')}">
+  <button class="big" data-act="${setup ? 'pin-set' : 'pin-check'}">${setup ? 'Save new PIN' : t('unlock')}</button>
+  ${setup ? '' : '<button class="ghost sm" data-act="pin-reset">Remove old PIN and set a new one</button>'}</div>`;
 }
 
 function teacherView(){
@@ -1672,22 +1676,35 @@ document.addEventListener('click', async e => {
     if(!state.teacherUnlocked){ state.screen = 'teacher-gate'; render(); return; }
     else { await fetchAllUsers(); state.screen = 'teacher'; render(); return; }
   }
+  if(act === 'pin-reset'){
+    if(state.username !== TEACHER_EMAIL) return;
+    if(!confirm('Remove the existing teacher PIN and create a new one?')) return;
+    try {
+      await setDoc(doc(db, 'config', 'teacherSettings'), { pin:'' }, { merge:true });
+      const settings=getSettings(); settings.pin=''; setSettings(settings);
+      state.teacherPinSetupMode=true; render();
+    } catch(err) { console.error('Teacher PIN reset failed:',err); flash('Could not reset PIN. Check your internet and try again.'); }
+    return;
+  }
+  if(act === 'pin-set'){
+    if(state.username !== TEACHER_EMAIL) return;
+    const newPin=document.getElementById('pin-input').value.trim();
+    if(newPin.length<4) return flash('PIN must be at least 4 characters.');
+    try {
+      const settings=getSettings(); settings.pin=newPin;
+      await setDoc(doc(db, 'config', 'teacherSettings'), { pin:newPin }, { merge:true });
+      setSettings(settings); state.teacherPinSetupMode=false; state.teacherUnlocked=true;
+      await fetchAllUsers(); state.screen='teacher'; render();
+    } catch(err) { console.error('Teacher PIN save failed:',err); flash('Could not save PIN. Check your internet and try again.'); }
+    return;
+  }
   if(act === 'pin-check'){
     try {
-      const enteredPin = document.getElementById('pin-input').value.trim();
-      const cloudSettings = await getDoc(doc(db, 'config', 'teacherSettings'));
-      const localPin = String(getSettings().pin || '1234').trim();
-      const cloudPin = cloudSettings.exists() && cloudSettings.data().pin
-        ? String(cloudSettings.data().pin).trim()
-        : '';
-      // A successful legacy device PIN is migrated to the shared cloud setting.
-      // Once saved, the cloud PIN is available on every device.
-      if(enteredPin && (enteredPin === cloudPin || (!cloudPin && enteredPin === localPin) || enteredPin === localPin)){
-        if(enteredPin === localPin && enteredPin !== cloudPin){
-          await setDoc(doc(db, 'config', 'teacherSettings'), { pin:enteredPin }, { merge:true });
-          const updatedSettings=getSettings(); updatedSettings.pin=enteredPin; setSettings(updatedSettings);
-        }
-        state.teacherUnlocked = true; await fetchAllUsers(); state.screen = 'teacher'; render();
+      const enteredPin=document.getElementById('pin-input').value.trim();
+      const cloudSettings=await getDoc(doc(db, 'config', 'teacherSettings'));
+      const cloudPin=cloudSettings.exists() ? String(cloudSettings.data().pin || '').trim() : '';
+      if(enteredPin && cloudPin && enteredPin===cloudPin){
+        state.teacherUnlocked=true; await fetchAllUsers(); state.screen='teacher'; render();
       } else flash(t('wrongPin'));
     } catch(err) { console.error('Teacher PIN check failed:',err); flash('Could not verify PIN. Check your internet and try again.'); }
     return;
@@ -1721,8 +1738,8 @@ document.addEventListener('click', async e => {
   if(act === 'save-settings'){
     if(state.username !== TEACHER_EMAIL) return;
     const s = getSettings(); s.passMark = Math.min(100, Math.max(10, Number(document.getElementById('set-pass').value) || 80));
-    const pin = document.getElementById('set-pin').value.trim(); if(pin) s.pin = pin;
-    try { await setDoc(doc(db, 'config', 'teacherSettings'), { pin:s.pin, passMark:s.passMark }, { merge:true }); setSettings(s); flash(t('successSettings')); }
+    const pin = document.getElementById('set-pin').value.trim();
+    try { await setDoc(doc(db, 'config', 'teacherSettings'), { passMark:s.passMark }, { merge:true }); setSettings(s); flash(t('successSettings')); }
     catch(err) { console.error('Teacher settings sync failed:',err); flash('Could not save settings. Check your internet and try again.'); }
     return;
   }
