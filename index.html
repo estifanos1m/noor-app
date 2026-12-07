@@ -1680,9 +1680,13 @@ document.addEventListener('click', async e => {
       const cloudPin = cloudSettings.exists() && cloudSettings.data().pin
         ? String(cloudSettings.data().pin).trim()
         : '';
-      // Accept either the PIN already stored on this device or the synced PIN.
-      // This preserves older installations whose PIN was saved before cloud sync.
-      if(enteredPin && (enteredPin === localPin || (cloudPin && enteredPin === cloudPin))){
+      // A successful legacy device PIN is migrated to the shared cloud setting.
+      // Once saved, the cloud PIN is available on every device.
+      if(enteredPin && (enteredPin === cloudPin || (!cloudPin && enteredPin === localPin) || enteredPin === localPin)){
+        if(enteredPin === localPin && enteredPin !== cloudPin){
+          await setDoc(doc(db, 'config', 'teacherSettings'), { pin:enteredPin }, { merge:true });
+          const updatedSettings=getSettings(); updatedSettings.pin=enteredPin; setSettings(updatedSettings);
+        }
         state.teacherUnlocked = true; await fetchAllUsers(); state.screen = 'teacher'; render();
       } else flash(t('wrongPin'));
     } catch(err) { console.error('Teacher PIN check failed:',err); flash('Could not verify PIN. Check your internet and try again.'); }
