@@ -1673,9 +1673,17 @@ document.addEventListener('click', async e => {
     else { await fetchAllUsers(); state.screen = 'teacher'; render(); return; }
   }
   if(act === 'pin-check'){
-    if(document.getElementById('pin-input').value === getSettings().pin){ 
-      state.teacherUnlocked = true; await fetchAllUsers(); state.screen = 'teacher'; render(); 
-    } else flash(t('wrongPin')); return;
+    try {
+      const enteredPin = document.getElementById('pin-input').value.trim();
+      const cloudSettings = await getDoc(doc(db, 'config', 'teacherSettings'));
+      const savedPin = cloudSettings.exists() && cloudSettings.data().pin
+        ? String(cloudSettings.data().pin).trim()
+        : String(getSettings().pin || '1234').trim();
+      if(enteredPin === savedPin){
+        state.teacherUnlocked = true; await fetchAllUsers(); state.screen = 'teacher'; render();
+      } else flash(t('wrongPin'));
+    } catch(err) { console.error('Teacher PIN check failed:',err); flash('Could not verify PIN. Check your internet and try again.'); }
+    return;
   }
   if(act === 'move-level'){
     if(state.username !== TEACHER_EMAIL || !state.teacherUnlocked) return;
@@ -1706,7 +1714,10 @@ document.addEventListener('click', async e => {
   if(act === 'save-settings'){
     if(state.username !== TEACHER_EMAIL) return;
     const s = getSettings(); s.passMark = Math.min(100, Math.max(10, Number(document.getElementById('set-pass').value) || 80));
-    const pin = document.getElementById('set-pin').value.trim(); if(pin) s.pin = pin; setSettings(s); flash(t('successSettings')); return;
+    const pin = document.getElementById('set-pin').value.trim(); if(pin) s.pin = pin;
+    try { await setDoc(doc(db, 'config', 'teacherSettings'), { pin:s.pin, passMark:s.passMark }, { merge:true }); setSettings(s); flash(t('successSettings')); }
+    catch(err) { console.error('Teacher settings sync failed:',err); flash('Could not save settings. Check your internet and try again.'); }
+    return;
   }
   if(act === 'add-item'){ 
     if(state.username !== TEACHER_EMAIL) return;
