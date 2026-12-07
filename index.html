@@ -923,7 +923,7 @@ function alphabetLevelView(){
 }
 
 function alphabetTeacherView(){
-  const rows = state.alphabetLevels.map((lv,i) => `<div class="row between" style="padding:10px 0;border-bottom:1px solid var(--line)"><strong>${i+1}. ${esc(lv.title || 'Untitled')}</strong><button class="ghost sm" data-act="edit-alphabet-level" data-id="${esc(lv.id)}">${t('edit')}</button><button class="danger sm" data-act="delete-alphabet-level" data-id="${esc(lv.id)}">🗑</button></div>`).join('');
+  const rows = state.alphabetLevels.map((lv,i) => `<div class="row between" style="padding:10px 0;border-bottom:1px solid var(--line);gap:6px"><strong style="flex:1;min-width:0">${i+1}. ${esc(lv.title || 'Untitled')}</strong><button class="ghost sm" data-act="move-alphabet-level" data-id="${esc(lv.id)}" data-dir="-1" title="Move up" ${i===0?'disabled':''}>↑</button><button class="ghost sm" data-act="move-alphabet-level" data-id="${esc(lv.id)}" data-dir="1" title="Move down" ${i===state.alphabetLevels.length-1?'disabled':''}>↓</button><button class="ghost sm" data-act="edit-alphabet-level" data-id="${esc(lv.id)}">${t('edit')}</button><button class="danger sm" data-act="delete-alphabet-level" data-id="${esc(lv.id)}">🗑</button></div>`).join('');
   return `<div class="topbar"><button class="ghost sm" data-act="back-teacher">← ${t('back')}</button><h2 style="margin:0">${state.lang==='am'?'የፊደል ትምህርቶች':'Alphabet lessons'}</h2></div><div class="card"><button class="big" data-act="new-alphabet-level">＋ ${state.lang==='am'?'አዲስ ትምህርት':'New lesson'}</button>${rows || `<p class="muted">${state.lang==='am'?'ገና ትምህርት የለም':'No lessons yet.'}</p>`}</div>`;
 }
 
@@ -1089,8 +1089,10 @@ function teacherView(){
     <div class="row between"><strong>${t('levels')}</strong><button class="ghost sm" data-act="new-level">${t('newLevel')}</button></div>
     ${state.levels.map((lv, i) => {
       const title = state.lang === 'am' ? (lv.title_am || lv.title) : (lv.title_en || lv.title);
-      return `<div class="row between" style="padding:10px 0;border-bottom:1px solid var(--line)">
+      return `<div class="row between" style="padding:10px 0;border-bottom:1px solid var(--line);gap:6px">
         <div style="flex:1;min-width:0"><strong>${i+1}. ${esc(title)}</strong></div>
+        <button class="ghost sm" data-act="move-level" data-id="${lv.id}" data-dir="-1" title="Move up" ${i===0?'disabled':''}>↑</button>
+        <button class="ghost sm" data-act="move-level" data-id="${lv.id}" data-dir="1" title="Move down" ${i===state.levels.length-1?'disabled':''}>↓</button>
         <button class="ghost sm" data-act="edit-level" data-id="${lv.id}">${t('edit')}</button>
         <button class="danger sm" data-act="delete-level" data-id="${lv.id}">🗑</button>
       </div>`
@@ -1674,6 +1676,20 @@ document.addEventListener('click', async e => {
     if(document.getElementById('pin-input').value === getSettings().pin){ 
       state.teacherUnlocked = true; await fetchAllUsers(); state.screen = 'teacher'; render(); 
     } else flash(t('wrongPin')); return;
+  }
+  if(act === 'move-level'){
+    if(state.username !== TEACHER_EMAIL || !state.teacherUnlocked) return;
+    const list=[...state.levels], from=list.findIndex(x=>x.id===el.dataset.id), to=from+Number(el.dataset.dir);
+    if(from<0 || to<0 || to>=list.length) return;
+    [list[from],list[to]]=[list[to],list[from]];
+    await saveCloudLevels(list); render(); return;
+  }
+  if(act === 'move-alphabet-level'){
+    if(state.username !== TEACHER_EMAIL || !state.teacherUnlocked) return;
+    const list=[...state.alphabetLevels], from=list.findIndex(x=>x.id===el.dataset.id), to=from+Number(el.dataset.dir);
+    if(from<0 || to<0 || to>=list.length) return;
+    [list[from],list[to]]=[list[to],list[from]];
+    await saveAlphabetLevels(list); render(); return;
   }
   if(act === 'new-level'){ 
     if(state.username !== TEACHER_EMAIL) return;
