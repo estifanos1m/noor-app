@@ -1,25 +1,20 @@
 {
-  "id": "./index.html",
+  "id": "https://noor-islamic-learning.runs-at.dev/",
   "name": "Noor — Islamic Learning",
   "short_name": "Noor",
-  "start_url": "./index.html",
-  "scope": "./",
+  "start_url": "https://noor-islamic-learning.runs-at.dev/",
+  "scope": "https://noor-islamic-learning.runs-at.dev/",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
   "background_color": "#0b1f1e",
   "theme_color": "#0b3d3b",
+  "prefer_related_applications": false,
   "icons": [
     {
-      "src": "./noor-icon.svg",
-      "sizes": "192x192",
+      "src": "https://noor-islamic-learning.runs-at.dev/noor-icon.svg",
+      "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
-    },
-    {
-      "src": "./noor-icon.svg",
-      "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
     }
   ]
 }
