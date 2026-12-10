@@ -266,6 +266,15 @@
 .alphabet-crop-actions{gap:10px!important;margin-top:auto!important;padding-top:10px;flex-shrink:0}
 .alphabet-crop-actions button{min-height:54px}
 @media(max-height:520px){.alphabet-crop-fullscreen-box{padding:10px!important}.alphabet-crop-fullscreen-box #alphabet-crop-preview{width:min(100%,calc(100dvh - 170px))!important;max-height:calc(100dvh - 170px)!important}.alphabet-crop-fullscreen-box h3{margin-bottom:2px!important}.alphabet-crop-fullscreen-box p{margin:0!important}}
+
+/* Custom alphabet lesson layout blocks */
+.alphabet-layout-preview{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px;direction:ltr}
+.alphabet-layout-heading{box-sizing:border-box;min-width:0;flex:1 1 calc(50% - 8px);padding:14px 12px;border:1px solid rgba(0,0,0,.12);border-radius:16px;text-align:center;font-size:clamp(19px,4vw,30px);font-weight:800;color:#171717;white-space:pre-wrap;overflow-wrap:anywhere}
+.alphabet-layout-heading.full{flex-basis:100%}
+.alphabet-layout-text{box-sizing:border-box;flex-basis:100%;width:100%;min-height:115px;padding:22px 16px;border:1px solid #d8cda0;border-radius:8px;background:#fff8c9;color:#171717;font-size:clamp(23px,4.8vw,34px);line-height:1.8;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;direction:rtl}
+.alphabet-layout-editor{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:var(--card)}
+.alphabet-layout-editor textarea{width:100%;min-height:105px;resize:vertical;box-sizing:border-box}
+.alphabet-layout-editor .row{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -919,7 +928,10 @@ function alphabetLevelView(){
     return '<button class="card" data-act="play-alphabet-letter" data-i="' + i + '" style="position:relative;min-height:0;aspect-ratio:1/1.25;padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;background:' + (active?'var(--warn)':'var(--card)') + ';color:var(--text);border:' + (active?'3px solid var(--warn)':'1px solid var(--line)') + ';border-radius:14px;box-shadow:' + (active?'0 0 0 3px var(--warn),0 4px 12px rgba(0,0,0,.25)':'none') + ';transform:' + (active?'scale(.96)':'scale(1)') + ';cursor:pointer;transition:all .15s ease">' + image + character + '</button>';
   }).join('');
   const alreadyPassed=!!state.alphabetProgress[lv.id]?.passed;
-  return `<div class="topbar"><button class="ghost sm" data-act="open-alphabet">← ${t('back')}</button><h2 style="margin:0">${esc(title)}</h2></div><div class="card"><p class="muted small">${state.lang === 'am' ? 'ፊደሉን በመንካት ድምፁን ያዳምጡ' : 'Tap a letter to hear its sound.'}</p><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;direction:rtl">${tiles}</div></div>${lv.quiz?.length ? `<button class="big" data-act="start-alphabet-quiz">${alreadyPassed?t('retakeTest'):t('startTest')}</button>` : `<div class="card muted">${state.lang==='am'?'ለዚህ ትምህርት ፈተና አልተጨመረም':'No test has been added to this lesson yet.'}</div>`}`;
+  const layout=(lv.layoutBlocks||[]).map(b=>b.type==='heading'
+    ? `<div class="alphabet-layout-heading ${b.width==='full'?'full':''}" style="background:${['#ff6666','#80e65a','#ffd966','#8ed8f0','#c9a5ed'].includes(b.color)?b.color:'#ff6666'}">${esc(b.text||'')}</div>`
+    : `<div class="alphabet-layout-text">${esc(b.text||'')}</div>`).join('');
+  return `<div class="topbar"><button class="ghost sm" data-act="open-alphabet">← ${t('back')}</button><h2 style="margin:0">${esc(title)}</h2></div>${layout?`<div class="alphabet-layout-preview">${layout}</div>`:''}<div class="card"><p class="muted small">${state.lang === 'am' ? 'ፊደሉን በመንካት ድምፁን ያዳምጡ' : 'Tap a letter to hear its sound.'}</p><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;direction:rtl">${tiles}</div></div>${lv.quiz?.length ? `<button class="big" data-act="start-alphabet-quiz">${alreadyPassed?t('retakeTest'):t('startTest')}</button>` : `<div class="card muted">${state.lang==='am'?'ለዚህ ትምህርት ፈተና አልተጨመረም':'No test has been added to this lesson yet.'}</div>`}`;
 }
 
 function alphabetTeacherView(){
@@ -939,7 +951,13 @@ function alphabetQuizView(){
 }
 function alphabetEditView(){
   const lv = state.alphabetEditing;
-  return `<div class="topbar"><button class="ghost sm" data-act="alphabet-teacher">← ${t('back')}</button><h2 style="margin:0">${state.lang==='am'?'ትምህርት አስተካክል':'Edit lesson'}</h2></div><div class="card"><label>${state.lang==='am'?'የትምህርቱ ስም':'Lesson title'}</label><input data-alphabet-field="title" value="${esc(lv.title || '')}" placeholder="Lesson title"></div>${(lv.letters||[]).map((letter,i)=>`<div class="card"><div class="row between"><strong>${state.lang==='am'?'ፊደል':'Letter'} ${i+1}</strong><button class="danger sm" data-act="remove-alphabet-letter" data-i="${i}">${state.lang==='am'?'አስወግድ':'Remove'}</button></div><label>${state.lang==='am'?'ፊደሉ (ከማንኛውም ኪቦርድ ይጻፉ)':'Letter / character (type using any keyboard)'}</label><input type="text" inputmode="text" lang="und" autocapitalize="off" autocomplete="off" spellcheck="false" data-alphabet-field="character" data-i="${i}" value="${esc(letter.character||'')}" placeholder="ا / ሀ / A / あ"><label>${state.lang==='am'?'የፊደሉ ምስል (አማራጭ)':'Letter image (optional)'}</label><input type="file" accept="image/*" data-upload-alphabet-image="${i}">${letter.imageUrl?`<img src="${esc(letter.imageUrl)}" alt="Letter image preview" style="display:block;max-width:140px;max-height:110px;object-fit:contain;margin-top:8px;border-radius:10px"><p class="muted small">${state.lang==='am'?'ምስል ተጭኗል':'Image uploaded'} ✓</p>`:''}<label>${state.lang==='am'?'የድምፅ ፋይል':'Sound file'}</label><input type="file" accept="audio/*" data-upload-alphabet-audio="${i}"><button class="ghost sm" type="button" data-act="record-alphabet-audio" data-i="${i}" style="margin-top:8px">🎙 Record voice</button><p class="muted small" id="alphabet-recording-status-${i}">${letter.audioUrl?(state.lang==='am'?'ድምፅ ተጭኗል':'Audio uploaded')+' ✓':''}</p></div>`).join('')}<button class="big ghost" data-act="add-alphabet-letter">＋ ${state.lang==='am'?'ፊደል ጨምር':'Add letter'}</button><div class="card"><strong>${t('questions')}</strong>${(lv.quiz||[]).map(alphabetQuestionEditor).join('')}<button class="ghost sm" data-act="add-alphabet-question">${t('addQuestion')}</button></div><button class="big" data-act="save-alphabet-level">${state.lang==='am'?'አስቀምጥ':'Save lesson'}</button>`;
+  const blocks=lv.layoutBlocks||[];
+  const blockHtml=blocks.map((b,i)=>`<div class="alphabet-layout-editor">
+    <div class="row between"><strong>${b.type==='heading'?'Title bar':'Large text section'} ${i+1}</strong><button class="danger sm" data-act="remove-alphabet-layout-block" data-i="${i}">Remove</button></div>
+    <label>Text</label>${b.type==='heading'?'<input data-alphabet-block-text="'+i+'" value="'+esc(b.text||'')+'" placeholder="Write title here">':'<textarea data-alphabet-block-text="'+i+'" rows="4" placeholder="Write long Arabic text here" dir="auto">'+esc(b.text||'')+'</textarea>'}
+    ${b.type==='heading'?`<div class="row"><label style="flex:1">Bar color<select data-alphabet-block-color="${i}"><option value="#ff6666" ${b.color==='#ff6666'?'selected':''}>Red</option><option value="#80e65a" ${b.color==='#80e65a'?'selected':''}>Green</option><option value="#ffd966" ${b.color==='#ffd966'?'selected':''}>Yellow</option><option value="#8ed8f0" ${b.color==='#8ed8f0'?'selected':''}>Blue</option><option value="#c9a5ed" ${b.color==='#c9a5ed'?'selected':''}>Purple</option></select></label><label style="flex:1">Width<select data-alphabet-block-width="${i}"><option value="half" ${b.width!=='full'?'selected':''}>Half width</option><option value="full" ${b.width==='full'?'selected':''}>Full width</option></select></label></div>`:''}
+  </div>`).join('');
+  return `<div class="topbar"><button class="ghost sm" data-act="alphabet-teacher">← ${t('back')}</button><h2 style="margin:0">${state.lang==='am'?'ትምህርት አስተካክል':'Edit lesson'}</h2></div><div class="card"><label>${state.lang==='am'?'የትምህርቱ ስም':'Lesson title'}</label><input data-alphabet-field="title" value="${esc(lv.title || '')}" placeholder="Lesson title"></div><div class="card"><strong>Custom lesson layout</strong><p class="muted small">Add colored title bars or large text areas. These appear above the letter grid for students.</p><div class="row"><button class="ghost sm" data-act="add-alphabet-heading">＋ Add title bar</button><button class="ghost sm" data-act="add-alphabet-text-block">＋ Add large text section</button></div>${blockHtml}</div>${(lv.letters||[]).map((letter,i)=>`<div class="card"><div class="row between"><strong>${state.lang==='am'?'ፊደል':'Letter'} ${i+1}</strong><button class="danger sm" data-act="remove-alphabet-letter" data-i="${i}">${state.lang==='am'?'አስወግድ':'Remove'}</button></div><label>${state.lang==='am'?'ፊደሉ (ከማንኛውም ኪቦርድ ይጻፉ)':'Letter / character (type using any keyboard)'}</label><input type="text" inputmode="text" lang="und" autocapitalize="off" autocomplete="off" spellcheck="false" data-alphabet-field="character" data-i="${i}" value="${esc(letter.character||'')}" placeholder="ا / ሀ / A / あ"><label>${state.lang==='am'?'የፊደሉ ምስል (አማራጭ)':'Letter image (optional)'}</label><input type="file" accept="image/*" data-upload-alphabet-image="${i}">${letter.imageUrl?`<img src="${esc(letter.imageUrl)}" alt="Letter image preview" style="display:block;max-width:140px;max-height:110px;object-fit:contain;margin-top:8px;border-radius:10px"><p class="muted small">${state.lang==='am'?'ምስል ተጭኗል':'Image uploaded'} ✓</p>`:''}<label>${state.lang==='am'?'የድምፅ ፋይል':'Sound file'}</label><input type="file" accept="audio/*" data-upload-alphabet-audio="${i}"><button class="ghost sm" type="button" data-act="record-alphabet-audio" data-i="${i}" style="margin-top:8px">🎙 Record voice</button><p class="muted small" id="alphabet-recording-status-${i}">${letter.audioUrl?(state.lang==='am'?'ድምፅ ተጭኗል':'Audio uploaded')+' ✓':''}</p></div>`).join('')}<button class="big ghost" data-act="add-alphabet-letter">＋ ${state.lang==='am'?'ፊደል ጨምር':'Add letter'}</button><div class="card"><strong>${t('questions')}</strong>${(lv.quiz||[]).map(alphabetQuestionEditor).join('')}<button class="ghost sm" data-act="add-alphabet-question">${t('addQuestion')}</button></div><button class="big" data-act="save-alphabet-level">${state.lang==='am'?'አስቀምጥ':'Save lesson'}</button>`;
 }
 
 function levelView(){
@@ -1621,6 +1639,16 @@ document.addEventListener('click', async e => {
   if(act === 'alphabet-teacher') { if(state.username !== TEACHER_EMAIL || !state.teacherUnlocked) return; await loadAlphabetLevels(); state.screen = 'alphabet-teacher'; render(); return; }
   if(act === 'new-alphabet-level') { if(state.username !== TEACHER_EMAIL) return; state.alphabetEditing = {id:'alv'+Date.now(),title:'New lesson',letters:[],quiz:[]}; state.screen='alphabet-edit'; render(); return; }
   if(act === 'edit-alphabet-level') { if(state.username !== TEACHER_EMAIL) return; const found=state.alphabetLevels.find(x=>x.id===el.dataset.id); if(!found) return; state.alphabetEditing=JSON.parse(JSON.stringify(found)); state.alphabetEditing.quiz=state.alphabetEditing.quiz||[]; state.screen='alphabet-edit'; render(); return; }
+  if(act === 'add-alphabet-heading' || act === 'add-alphabet-text-block') {
+    if(state.username!==TEACHER_EMAIL || !state.alphabetEditing) return;
+    state.alphabetEditing.layoutBlocks=state.alphabetEditing.layoutBlocks||[];
+    state.alphabetEditing.layoutBlocks.push(act==='add-alphabet-heading'?{type:'heading',text:'',color:'#ff6666',width:'half'}:{type:'text',text:''});
+    render(); return;
+  }
+  if(act === 'remove-alphabet-layout-block') {
+    if(state.username!==TEACHER_EMAIL || !state.alphabetEditing) return;
+    state.alphabetEditing.layoutBlocks.splice(Number(el.dataset.i),1); render(); return;
+  }
   if(act === 'add-alphabet-letter') { if(state.username !== TEACHER_EMAIL || !state.alphabetEditing) return; state.alphabetEditing.letters.push({character:'',imageUrl:'',audioUrl:''}); render(); return; }
   if(act === 'remove-alphabet-letter') { if(state.username !== TEACHER_EMAIL || !state.alphabetEditing) return; state.alphabetEditing.letters.splice(Number(el.dataset.i),1); render(); return; }
   if(act === 'delete-alphabet-level') { if(state.username !== TEACHER_EMAIL || !confirm(t('confirmDelete'))) return; await saveAlphabetLevels(state.alphabetLevels.filter(x=>x.id!==el.dataset.id)); render(); return; }
@@ -1757,10 +1785,17 @@ document.addEventListener('click', async e => {
   }
 });
 
+document.addEventListener('change', e => {
+  const t=e.target;
+  if(!state.alphabetEditing) return;
+  if(t.dataset.alphabetBlockColor !== undefined) state.alphabetEditing.layoutBlocks[Number(t.dataset.alphabetBlockColor)].color=t.value;
+  if(t.dataset.alphabetBlockWidth !== undefined) state.alphabetEditing.layoutBlocks[Number(t.dataset.alphabetBlockWidth)].width=t.value;
+});
 document.addEventListener('input', e => {
   const t = e.target;
   if(t.id==='alphabet-crop-zoom'||t.id==='alphabet-crop-x'||t.id==='alphabet-crop-y'){drawAlphabetCropPreview();return;}
   if(t.dataset.alphabetField === 'title' && state.alphabetEditing) state.alphabetEditing.title = t.value;
+  if(t.dataset.alphabetBlockText !== undefined && state.alphabetEditing) state.alphabetEditing.layoutBlocks[Number(t.dataset.alphabetBlockText)].text = t.value;
   if(t.dataset.alphabetField === 'character' && state.alphabetEditing) state.alphabetEditing.letters[Number(t.dataset.i)].character = t.value;
   if(t.dataset.alphabetQtext !== undefined && state.alphabetEditing) state.alphabetEditing.quiz[Number(t.dataset.alphabetQtext)].q=t.value;
   if(t.dataset.alphabetQopt !== undefined && state.alphabetEditing) state.alphabetEditing.quiz[Number(t.dataset.alphabetQopt)].options[Number(t.dataset.oi)].text=t.value;
