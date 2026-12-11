@@ -1001,14 +1001,14 @@ function alphabetTeacherView(){
 }
 
 function alphabetQuestionEditor(q, qi){
-  const opts=(q.options||[]).map((o,oi)=>`<div class="row" style="margin:8px 0"><input type="radio" name="alphabet-answer-${qi}" data-alphabet-answer="${qi}" data-oi="${oi}" ${q.answer===oi?'checked':''}><input data-alphabet-qopt="${qi}" data-oi="${oi}" value="${esc(typeof o==='string'?o:o.text||'')}" placeholder="${t('textOption')}"><button class="danger sm" data-act="remove-alphabet-option" data-qi="${qi}" data-oi="${oi}">✕</button></div>`).join('');
-  return `<div class="edit-box"><div class="row between"><strong>${t('q')} ${qi+1}</strong><button class="danger sm" data-act="remove-alphabet-question" data-qi="${qi}">✕</button></div><label>${t('questionText')}</label><input data-alphabet-qtext="${qi}" value="${esc(q.q||'')}">${opts}<button class="ghost sm" data-act="add-alphabet-option" data-qi="${qi}">${t('addOption')}</button></div>`;
+  const opts=(q.options||[]).map((o,oi)=>`<div class="row" style="margin:8px 0"><input type="radio" name="alphabet-answer-${qi}" data-alphabet-answer="${qi}" data-oi="${oi}" ${q.answer===oi?'checked':''}>${alphabetRichEditor(t('textOption'),'quiz-opt-'+qi+'-'+oi,typeof o==='string'?o:o.text||'',o.fontSize||22,'dir="auto"')}<button class="danger sm" data-act="remove-alphabet-option" data-qi="${qi}" data-oi="${oi}">✕</button></div>`).join('');
+  return `<div class="edit-box"><div class="row between"><strong>${t('q')} ${qi+1}</strong><button class="danger sm" data-act="remove-alphabet-question" data-qi="${qi}">✕</button></div>${alphabetRichEditor(t('questionText'),'quiz-q-'+qi,q.q||'',q.fontSize||25,'dir="auto"')}${opts}<button class="ghost sm" data-act="add-alphabet-option" data-qi="${qi}">${t('addOption')}</button></div>`;
 }
 function alphabetQuizView(){
   const lv=state.alphabetLevels.find(x=>x.id===state.alphabetLevelId); const qs=state.alphabetQuiz; const total=lv.quiz.length;
   if(qs.done){ const pct=Math.round(qs.correct/total*100); const pass=pct>=getSettings().passMark; const idx=state.alphabetLevels.findIndex(x=>x.id===lv.id); const next=state.alphabetLevels[idx+1]; return `<div class="card center"><div style="font-size:56px">${pass?'🎉':'📚'}</div><h2>${pass?t('levelComplete'):t('youFailed')}</h2><div style="font-size:44px;font-weight:800;color:${pass?'var(--accent)':'var(--bad)'}">${pct}%</div><p class="muted small">${qs.correct} / ${total} ${t('correct')} · ${t('passMark')} ${getSettings().passMark}%</p>${pass?(next?`<button class="big" data-act="open-alphabet-level" data-id="${esc(next.id)}">${t('continueNext')}</button>`:`<p class="muted">${t('allLevelsDone')}</p>`):`<p class="muted" style="color:var(--bad)">${t('reviewAndTry')}</p>`}<button class="big ghost" data-act="retry-alphabet-quiz">${pass?t('retakeTest'):t('tryAgain')}</button><button class="big ghost" data-act="open-alphabet">${t('backToLevels')}</button></div>`; }
-  const q=lv.quiz[qs.i]; const opts=(q.options||[]).map((o,i)=>{const v=typeof o==='string'?{text:o}:o; return `<div class="opt ${qs.picked===i?'picked':''}" data-act="pick-alphabet" data-i="${i}" style="cursor:pointer"><span class="key">${['A','B','C','D','E','F'][i]}</span><span style="flex:1;text-align:left">${esc(v.text||'')}</span>${v.audioUrl?`<audio controls src="${esc(v.audioUrl)}" style="height:30px;max-width:100%" onclick="event.stopPropagation()"></audio>`:''}</div>`;}).join('');
-  return `<div class="topbar"><button class="ghost sm" data-act="quit-alphabet-quiz">✕</button><div class="progress" style="flex:1;margin:0"><div style="width:${qs.i/total*100}%"></div></div><span class="muted small">${qs.i+1}/${total}</span></div><div class="card"><p class="muted small">${t('question')} ${qs.i+1}</p><h2>${esc(q.q||'')}</h2>${opts}<button class="big" data-act="alphabet-quiz-next" ${qs.picked===null?'disabled':''}>${qs.i===total-1?t('submitTest'):t('nextQ')}</button></div>`;
+  const q=lv.quiz[qs.i]; const opts=(q.options||[]).map((o,i)=>{const v=typeof o==='string'?{text:o}:o; return `<div class="opt ${qs.picked===i?'picked':''}" data-act="pick-alphabet" data-i="${i}" style="cursor:pointer"><span class="key">${['A','B','C','D','E','F'][i]}</span><span style="flex:1;text-align:left;font-size:${Math.max(10,Math.min(80,Number(v.fontSize)||22))}px">${alphabetSafeHtml(v.text||'')}</span>${v.audioUrl?`<audio controls src="${esc(v.audioUrl)}" style="height:30px;max-width:100%" onclick="event.stopPropagation()"></audio>`:''}</div>`;}).join('');
+  return `<div class="topbar"><button class="ghost sm" data-act="quit-alphabet-quiz">✕</button><div class="progress" style="flex:1;margin:0"><div style="width:${qs.i/total*100}%"></div></div><span class="muted small">${qs.i+1}/${total}</span></div><div class="card"><p class="muted small">${t('question')} ${qs.i+1}</p><h2 style="font-size:${Math.max(10,Math.min(80,Number(q.fontSize)||25))}px">${alphabetSafeHtml(q.q||'')}</h2>${opts}<button class="big" data-act="alphabet-quiz-next" ${qs.picked===null?'disabled':''}>${qs.i===total-1?t('submitTest'):t('nextQ')}</button></div>`;
 }
 
 function alphabetSafeHtml(value){
@@ -1733,6 +1733,8 @@ document.addEventListener('click', async e => {
       else if(key.startsWith('letter-top-left-'))state.alphabetEditing.letters[Number(key.split('-').pop())].topLeftText=editor.innerHTML;
       else if(key.startsWith('letter-bottom-right-'))state.alphabetEditing.letters[Number(key.split('-').pop())].bottomRightText=editor.innerHTML;
       else if(key.startsWith('block-text-'))state.alphabetEditing.layoutBlocks[Number(key.split('-').pop())].text=editor.innerHTML;
+      else if(key.startsWith('quiz-q-'))state.alphabetEditing.quiz[Number(key.split('-').pop())].q=editor.innerHTML;
+      else if(key.startsWith('quiz-opt-')){const p=key.split('-');state.alphabetEditing.quiz[Number(p[2])].options[Number(p[3])].text=editor.innerHTML;}
       alphabetSavedSelections[key]=null;
     }catch(err){flash('Select text within one line, then apply the color.');}
     return;
@@ -1903,6 +1905,8 @@ document.addEventListener('input', e => {
     else if(key.startsWith('letter-top-left-')) state.alphabetEditing.letters[Number(key.split('-').pop())].topLeftText=t.innerHTML;
     else if(key.startsWith('letter-bottom-right-')) state.alphabetEditing.letters[Number(key.split('-').pop())].bottomRightText=t.innerHTML;
     else if(key.startsWith('block-text-')) state.alphabetEditing.layoutBlocks[Number(key.split('-').pop())].text=t.innerHTML;
+    else if(key.startsWith('quiz-q-')) state.alphabetEditing.quiz[Number(key.split('-').pop())].q=t.innerHTML;
+    else if(key.startsWith('quiz-opt-')) {const p=key.split('-');state.alphabetEditing.quiz[Number(p[2])].options[Number(p[3])].text=t.innerHTML;}
   }
   if(t.dataset.alphabetSizeKey && state.alphabetEditing){
     const key=t.dataset.alphabetSizeKey, size=Number(t.value);
@@ -1912,6 +1916,8 @@ document.addEventListener('input', e => {
     else if(key.startsWith('letter-top-left-')) state.alphabetEditing.letters[Number(key.split('-').pop())].topLeftSize=size;
     else if(key.startsWith('letter-bottom-right-')) state.alphabetEditing.letters[Number(key.split('-').pop())].bottomRightSize=size;
     else if(key.startsWith('block-text-')) state.alphabetEditing.layoutBlocks[Number(key.split('-').pop())].fontSize=size;
+    else if(key.startsWith('quiz-q-')) state.alphabetEditing.quiz[Number(key.split('-').pop())].fontSize=size;
+    else if(key.startsWith('quiz-opt-')) {const p=key.split('-');state.alphabetEditing.quiz[Number(p[2])].options[Number(p[3])].fontSize=size;}
   }
   if(t.dataset.alphabetField === 'title' && state.alphabetEditing) state.alphabetEditing.title = t.value;
   if(t.dataset.alphabetBlockText !== undefined && state.alphabetEditing) state.alphabetEditing.layoutBlocks[Number(t.dataset.alphabetBlockText)].text = t.value;
