@@ -1695,7 +1695,7 @@ document.addEventListener('click', async e => {
   }
   if(act === 'open-level'){ state.levelId = el.dataset.id; state.screen = 'level'; render(); return; }
   if(act === 'open-alphabet') { await loadAlphabetLevels(); state.screen = 'alphabet-home'; render(); return; }
-  if(act === 'open-alphabet-level') { const idx=state.alphabetLevels.findIndex(x=>x.id===el.dataset.id); if(idx<0 || !isAlphabetUnlocked(idx)) return; state.alphabetLevelId = el.dataset.id; state.alphabetLetterActive = null; state.screen = 'alphabet-level'; render(); return; }
+  if(act === 'open-alphabet-level') { const idx=state.alphabetLevels.findIndex(x=>x.id===el.dataset.id); if(idx<0 || !isAlphabetUnlocked(idx)) return; const openingLesson=state.alphabetLevels[idx]; state.alphabetLevelId = el.dataset.id; state.alphabetLetterActive = null; if(openingLesson.titleAudioUrl){const titleAudio=new Audio(openingLesson.titleAudioUrl);titleAudio.play().catch(()=>flash('Could not play the lesson title recording.'));} state.screen = 'alphabet-level'; render(); return; }
   if(act === 'start-alphabet-quiz' || act === 'retry-alphabet-quiz') { const u=quizLock('alphabet',state.alphabetLevelId);if(u){flash(quizLockMessage(u));return;} state.alphabetQuiz={i:0,picked:null,answers:[],correct:0,done:false}; state.screen='alphabet-quiz'; render(); return; }
   if(act === 'quit-alphabet-quiz') { state.screen='alphabet-level'; render(); return; }
   if(act === 'pick-alphabet') { if(state.alphabetQuiz && !state.alphabetQuiz.done){state.alphabetQuiz.picked=Number(el.dataset.i);render();} return; }
@@ -1920,6 +1920,14 @@ document.addEventListener('change', async e => {
   if(t.dataset.alphabetAnswer !== undefined && state.alphabetEditing){state.alphabetEditing.quiz[Number(t.dataset.alphabetAnswer)].answer=Number(t.dataset.oi);return;}
   if(t.dataset.uploadAlphabetImage !== undefined && state.alphabetEditing && state.username === TEACHER_EMAIL) {
     const file=t.files && t.files[0]; if(!file) return; const i=Number(t.dataset.uploadAlphabetImage); if(!file.type.startsWith('image/')) return flash('Please choose an image file'); openAlphabetCropper(file,url=>{state.alphabetEditing.letters[i].imageUrl=url;},'letter image'); return;
+  }
+  if(t.hasAttribute('data-upload-alphabet-title-audio') && state.alphabetEditing && state.username === TEACHER_EMAIL) {
+    const file=t.files&&t.files[0]; if(!file)return;
+    if(!file.type.startsWith('audio/'))return flash('Please choose an audio file');
+    state.uploading=true; render();
+    try{const url=await uploadToCloudinary(file);state.alphabetEditing.titleAudioUrl=url;state.uploading=false;render();flash('Lesson title voice uploaded');}
+    catch(err){state.uploading=false;render();flash('Title voice upload failed');}
+    return;
   }
   if(t.dataset.uploadAlphabetAudio !== undefined && state.alphabetEditing && state.username === TEACHER_EMAIL) {
     const file=t.files && t.files[0]; if(!file) return; const i=Number(t.dataset.uploadAlphabetAudio); state.uploading=true; render();
