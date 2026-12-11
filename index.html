@@ -1704,6 +1704,26 @@ document.addEventListener('click', async e => {
   if(act === 'remove-alphabet-question') { if(state.username!==TEACHER_EMAIL || !state.alphabetEditing)return; state.alphabetEditing.quiz.splice(Number(el.dataset.qi),1); render(); return; }
   if(act === 'add-alphabet-option') { if(state.username!==TEACHER_EMAIL || !state.alphabetEditing)return; const q=state.alphabetEditing.quiz[Number(el.dataset.qi)]; if(q.options.length<6)q.options.push({text:''}); render(); return; }
   if(act === 'remove-alphabet-option') { if(state.username!==TEACHER_EMAIL || !state.alphabetEditing)return; const q=state.alphabetEditing.quiz[Number(el.dataset.qi)]; if(q.options.length>2){const oi=Number(el.dataset.oi);q.options.splice(oi,1);if(q.answer>=q.options.length)q.answer=0;} render(); return; }
+  if(act === 'apply-alphabet-text-color'){
+    if(state.username!==TEACHER_EMAIL||!state.alphabetEditing)return;
+    const key=el.dataset.richKey, editor=document.querySelector('[data-alphabet-rich-editor="'+key+'"]');
+    const picker=editor?.parentElement?.querySelector('[data-alphabet-rich-color]');
+    const range=alphabetSavedSelections[key], color=picker?.value||'#a32626';
+    if(!editor||!range||range.collapsed){flash('Select some text first, then apply a color.');return;}
+    editor.focus();
+    try{
+      const selected=range.extractContents(), span=document.createElement('span');
+      span.setAttribute('data-color',color);span.appendChild(selected);range.insertNode(span);
+      editor.innerHTML=editor.innerHTML;
+      if(key==='lesson-title')state.alphabetEditing.title=editor.innerHTML;
+      else if(key.startsWith('letter-character-'))state.alphabetEditing.letters[Number(key.split('-').pop())].character=editor.innerHTML;
+      else if(key.startsWith('letter-top-left-'))state.alphabetEditing.letters[Number(key.split('-').pop())].topLeftText=editor.innerHTML;
+      else if(key.startsWith('letter-bottom-right-'))state.alphabetEditing.letters[Number(key.split('-').pop())].bottomRightText=editor.innerHTML;
+      else if(key.startsWith('block-text-'))state.alphabetEditing.layoutBlocks[Number(key.split('-').pop())].text=editor.innerHTML;
+      alphabetSavedSelections[key]=null;
+    }catch(err){flash('Select text within one line, then apply the color.');}
+    return;
+  }
   if(act === 'play-alphabet-letter') { const lv = state.alphabetLevels.find(x => x.id === state.alphabetLevelId); const letter = lv?.letters?.[Number(el.dataset.i)]; state.alphabetLetterActive = Number(el.dataset.i); render(); if(letter?.audioUrl) { const audio = new Audio(letter.audioUrl); audio.play().catch(() => flash('Could not play this audio.')); } else flash(state.lang==='am'?'ለዚህ ፊደል ድምፅ አልተጨመረም':'No audio has been added for this letter.'); return; }
   if(act === 'alphabet-teacher') { if(state.username !== TEACHER_EMAIL || !state.teacherUnlocked) return; await loadAlphabetLevels(); state.screen = 'alphabet-teacher'; render(); return; }
   if(act === 'new-alphabet-level') { if(state.username !== TEACHER_EMAIL) return; state.alphabetEditing = {id:'alv'+Date.now(),title:'New lesson',letters:[],quiz:[]}; state.screen='alphabet-edit'; render(); return; }
@@ -1863,6 +1883,23 @@ document.addEventListener('change', e => {
 document.addEventListener('input', e => {
   const t = e.target;
   if(t.id==='alphabet-crop-zoom'||t.id==='alphabet-crop-x'||t.id==='alphabet-crop-y'){drawAlphabetCropPreview();return;}
+  if(t.dataset.alphabetRichEditor && state.alphabetEditing){
+    const key=t.dataset.alphabetRichEditor;
+    if(key==='lesson-title') state.alphabetEditing.title=t.innerHTML;
+    else if(key.startsWith('letter-character-')) state.alphabetEditing.letters[Number(key.split('-').pop())].character=t.innerHTML;
+    else if(key.startsWith('letter-top-left-')) state.alphabetEditing.letters[Number(key.split('-').pop())].topLeftText=t.innerHTML;
+    else if(key.startsWith('letter-bottom-right-')) state.alphabetEditing.letters[Number(key.split('-').pop())].bottomRightText=t.innerHTML;
+    else if(key.startsWith('block-text-')) state.alphabetEditing.layoutBlocks[Number(key.split('-').pop())].text=t.innerHTML;
+  }
+  if(t.dataset.alphabetSizeKey && state.alphabetEditing){
+    const key=t.dataset.alphabetSizeKey, size=Number(t.value);
+    const label=document.querySelector('[data-alphabet-size-label="'+key+'"]'); if(label)label.textContent=size+'px';
+    if(key==='lesson-title') state.alphabetEditing.titleSize=size;
+    else if(key.startsWith('letter-character-')) state.alphabetEditing.letters[Number(key.split('-').pop())].characterSize=size;
+    else if(key.startsWith('letter-top-left-')) state.alphabetEditing.letters[Number(key.split('-').pop())].topLeftSize=size;
+    else if(key.startsWith('letter-bottom-right-')) state.alphabetEditing.letters[Number(key.split('-').pop())].bottomRightSize=size;
+    else if(key.startsWith('block-text-')) state.alphabetEditing.layoutBlocks[Number(key.split('-').pop())].fontSize=size;
+  }
   if(t.dataset.alphabetField === 'title' && state.alphabetEditing) state.alphabetEditing.title = t.value;
   if(t.dataset.alphabetBlockText !== undefined && state.alphabetEditing) state.alphabetEditing.layoutBlocks[Number(t.dataset.alphabetBlockText)].text = t.value;
   if(t.dataset.alphabetField === 'character' && state.alphabetEditing) state.alphabetEditing.letters[Number(t.dataset.i)].character = t.value;
