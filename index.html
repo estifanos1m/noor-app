@@ -300,6 +300,13 @@ body:has(.alphabet-paper-page){background:#f7e8d4!important;color:#17120d!import
 .alphabet-paper-page .card>div[style*="display:grid"]>button.alphabet-paper-letter{position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;min-height:86px!important;aspect-ratio:1/1.13!important;padding:5px!important;overflow:hidden!important;border:0!important;border-right:1px solid #8b7965!important;border-bottom:1px solid #8b7965!important;border-radius:0!important;background:rgba(255,251,236,.34)!important;color:#080706!important;font-family:serif!important;font-size:clamp(23px,6vw,39px)!important;font-weight:800!important;box-shadow:none!important;transform:none!important;cursor:pointer;transition:background .15s ease!important}
 .alphabet-paper-page .card>div[style*="display:grid"]>button.alphabet-paper-letter.active,.alphabet-paper-page .card>div[style*="display:grid"]>button.alphabet-paper-letter:active{background:#ffe5a4!important;box-shadow:inset 0 0 0 3px #d69b3a!important}
 .alphabet-paper-page .alphabet-paper-letter img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important}
+.alphabet-rich-field{margin:10px 0;min-width:0}
+.alphabet-rich-toolbar{display:flex;align-items:center;gap:8px;margin:5px 0}
+.alphabet-rich-toolbar input[type=color]{width:44px;height:36px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.alphabet-rich-input{min-height:42px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);font-size:20px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;direction:auto}
+.alphabet-rich-input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.alphabet-rich-field input[type=range]{width:100%;margin:5px 0}
+
 /* Persistent visible feedback after tapping an alphabet letter */
 .alphabet-paper-page button.alphabet-paper-letter.active{
   background:#ffe5a4!important;
@@ -979,8 +986,8 @@ function alphabetLevelView(){
   }).join('');
   const alreadyPassed=!!state.alphabetProgress[lv.id]?.passed;
   const blocks=lv.layoutBlocks||[];
-  const headingBlocks=blocks.filter(b=>b.type==='heading').map(b=>`<div class="alphabet-layout-heading ${b.width==='full'?'full':''}" style="background:${['#ff6666','#80e65a','#ffd966','#8ed8f0','#c9a5ed'].includes(b.color)?b.color:'#ff6666'}">${alphabetSafeHtml(b.text||'')}</div>`).join('');
-  const textBlocks=blocks.filter(b=>b.type!=='heading').map(b=>`<div class="alphabet-layout-text ${b.width==='full'?'full':''}">${alphabetSafeHtml(b.text||'')}</div>`).join('');
+  const headingBlocks=blocks.filter(b=>b.type==='heading').map(b=>`<div class="alphabet-layout-heading ${b.width==='full'?'full':''}" style="background:${['#ff6666','#80e65a','#ffd966','#8ed8f0','#c9a5ed'].includes(b.color)?b.color:'#ff6666'};font-size:${Math.max(10,Math.min(80,Number(b.fontSize)||29))}px">${alphabetSafeHtml(b.text||'')}</div>`).join('');
+  const textBlocks=blocks.filter(b=>b.type!=='heading').map(b=>`<div class="alphabet-layout-text ${b.width==='full'?'full':''}" style="font-size:${Math.max(10,Math.min(80,Number(b.fontSize)||34))}px">${alphabetSafeHtml(b.text||'')}</div>`).join('');
   return `<div class="topbar"><button class="ghost sm" data-act="open-alphabet">← ${t('back')}</button><h2 style="margin:0">${alphabetSafeHtml(title)}</h2></div><main class="alphabet-paper-page"><div class="alphabet-paper-bismillah" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>${headingBlocks?`<div class="alphabet-layout-preview">${headingBlocks}</div>`:''}<div class="card"><p class="muted small">${state.lang === 'am' ? 'ፊደሉን በመንካት ድምፁን ያዳምጡ' : 'Tap a letter to hear its sound.'}</p><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;direction:rtl">${tiles}</div></div>${textBlocks?`<div class="alphabet-layout-preview">${textBlocks}</div>`:''}</main>${lv.quiz?.length ? `<button class="big" data-act="start-alphabet-quiz">${alreadyPassed?t('retakeTest'):t('startTest')}</button>` : `<div class="card muted">${state.lang==='am'?'ለዚህ ትምህርት ፈተና አልተጨመረም':'No test has been added to this lesson yet.'}</div>`}`;
 }
 
