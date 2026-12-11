@@ -1734,7 +1734,7 @@ document.addEventListener('click', async e => {
       else if(key.startsWith('letter-bottom-right-'))state.alphabetEditing.letters[Number(key.split('-').pop())].bottomRightText=editor.innerHTML;
       else if(key.startsWith('block-text-'))state.alphabetEditing.layoutBlocks[Number(key.split('-').pop())].text=editor.innerHTML;
       else if(key.startsWith('quiz-q-'))state.alphabetEditing.quiz[Number(key.split('-').pop())].q=editor.innerHTML;
-      else if(key.startsWith('quiz-opt-')){const p=key.split('-');state.alphabetEditing.quiz[Number(p[2])].options[Number(p[3])].text=editor.innerHTML;}
+      else if(key.startsWith('quiz-opt-')){const p=key.split('-'),qi=Number(p[2]),oi=Number(p[3]),opts=state.alphabetEditing.quiz[qi].options;if(typeof opts[oi]==='string')opts[oi]={text:editor.innerHTML};else opts[oi].text=editor.innerHTML;}
       alphabetSavedSelections[key]=null;
     }catch(err){flash('Select text within one line, then apply the color.');}
     return;
@@ -1906,7 +1906,7 @@ document.addEventListener('input', e => {
     else if(key.startsWith('letter-bottom-right-')) state.alphabetEditing.letters[Number(key.split('-').pop())].bottomRightText=t.innerHTML;
     else if(key.startsWith('block-text-')) state.alphabetEditing.layoutBlocks[Number(key.split('-').pop())].text=t.innerHTML;
     else if(key.startsWith('quiz-q-')) state.alphabetEditing.quiz[Number(key.split('-').pop())].q=t.innerHTML;
-    else if(key.startsWith('quiz-opt-')) {const p=key.split('-');state.alphabetEditing.quiz[Number(p[2])].options[Number(p[3])].text=t.innerHTML;}
+    else if(key.startsWith('quiz-opt-')) {const p=key.split('-'),qi=Number(p[2]),oi=Number(p[3]),opts=state.alphabetEditing.quiz[qi].options;if(typeof opts[oi]==='string')opts[oi]={text:t.innerHTML};else opts[oi].text=t.innerHTML;}
   }
   if(t.dataset.alphabetSizeKey && state.alphabetEditing){
     const key=t.dataset.alphabetSizeKey, size=Number(t.value);
@@ -1917,7 +1917,7 @@ document.addEventListener('input', e => {
     else if(key.startsWith('letter-bottom-right-')) state.alphabetEditing.letters[Number(key.split('-').pop())].bottomRightSize=size;
     else if(key.startsWith('block-text-')) state.alphabetEditing.layoutBlocks[Number(key.split('-').pop())].fontSize=size;
     else if(key.startsWith('quiz-q-')) state.alphabetEditing.quiz[Number(key.split('-').pop())].fontSize=size;
-    else if(key.startsWith('quiz-opt-')) {const p=key.split('-');state.alphabetEditing.quiz[Number(p[2])].options[Number(p[3])].fontSize=size;}
+    else if(key.startsWith('quiz-opt-')) {const p=key.split('-'),qi=Number(p[2]),oi=Number(p[3]),opts=state.alphabetEditing.quiz[qi].options;if(typeof opts[oi]==='string')opts[oi]={text:opts[oi],fontSize:size};else opts[oi].fontSize=size;}
   }
   if(t.dataset.alphabetField === 'title' && state.alphabetEditing) state.alphabetEditing.title = t.value;
   if(t.dataset.alphabetBlockText !== undefined && state.alphabetEditing) state.alphabetEditing.layoutBlocks[Number(t.dataset.alphabetBlockText)].text = t.value;
