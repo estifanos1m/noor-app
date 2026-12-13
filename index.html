@@ -70,6 +70,13 @@
     border-radius:18px;padding:14px;margin-bottom:12px;cursor:pointer;transition:.15s;
   }
   .level:active{transform:scale(.985)}
+  .alphabet-level-button{
+    width:100%;appearance:none;-webkit-appearance:none;font:inherit;color:inherit;text-align:left;
+    border-radius:5px!important;box-shadow:none;
+  }
+  .alphabet-level-button .lv-num{border-radius:4px!important}
+  .alphabet-level-button:disabled{opacity:.5;cursor:not-allowed}
+
   .level.locked{opacity:.5;cursor:not-allowed}
   .lv-num{
     width:48px;height:48px;flex:0 0 48px;border-radius:50%;display:grid;place-items:center;
@@ -970,7 +977,7 @@ function homeView(){
 }
 
 function alphabetHomeView(){
-  const cards = state.alphabetLevels.map((lv, i) => { const unlocked=isAlphabetUnlocked(i); const prog=state.alphabetProgress[lv.id]; return `<div class="level ${unlocked?'':'locked'}" ${unlocked?`data-act="open-alphabet-level" data-id="${esc(lv.id)}"`:''}><div class="lv-num">${i+1}</div><div class="meta"><h3>${esc(state.lang === 'am' ? (lv.title_am || lv.title) : (lv.title_en || lv.title))}</h3><p>${prog?.passed ? `${state.lang==='am'?'ተሳክቷል':'Passed'} · ${prog.score}%` : unlocked ? `${(lv.letters || []).length} ${state.lang === 'am' ? 'ፊደላት' : 'letters'}` : (state.lang==='am'?'ተቆልፏል':'Locked')}</p></div><div class="badge">${prog?.passed?'✅':unlocked?'▶️':'🔒'}</div></div>`; }).join('');
+  const cards = state.alphabetLevels.map((lv, i) => { const unlocked=isAlphabetUnlocked(i); const prog=state.alphabetProgress[lv.id]; return `<button type="button" class="level alphabet-level-button ${unlocked?'':'locked'}" ${unlocked?`data-act="open-alphabet-level" data-id="${esc(lv.id)}"`:'disabled'}><span class="lv-num">${i+1}</span><span class="meta"><h3>${esc(state.lang === 'am' ? (lv.title_am || lv.title) : (lv.title_en || lv.title))}</h3><p>${prog?.passed ? `${state.lang==='am'?'ተሳክቷል':'Passed'} · ${prog.score}%` : unlocked ? `${(lv.letters || []).length} ${state.lang === 'am' ? 'ፊደላት' : 'letters'}` : (state.lang==='am'?'ተቆልፏል':'Locked')}</p></span><span class="badge">${prog?.passed?'✅':unlocked?'▶️':'🔒'}</span></button>`; }).join('');
   return `<div class="topbar"><button class="ghost sm" data-act="go-home">← ${t('back')}</button><h2 style="margin:0;flex:1">${state.lang === 'am' ? 'ፊደላት እና ድምፆች' : 'Alphabet Sounds'}</h2><button class="ghost sm" data-act="toggle-lang">🌐 ${t('toggleLang')}</button></div>${cards || `<div class="card muted">${state.lang === 'am' ? 'ገና ትምህርት አልተጨመረም።' : 'No alphabet lessons have been added yet.'}</div>`}`;
 }
 
