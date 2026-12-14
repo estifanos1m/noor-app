@@ -399,35 +399,34 @@ body:has(.alphabet-legacy-page){background:radial-gradient(1200px 600px at 50% -
 }
 
 
-/* Full-card amber flash: clearly visible even on image-backed letters */
+/* Soft golden tap feedback: no inner rectangle or white border */
 .alphabet-legacy-page button.alphabet-paper-letter{
-  transition:background-color .35s ease,box-shadow .35s ease,filter .35s ease,transform .35s ease,border-color .35s ease!important;
-}
-.alphabet-legacy-page button.alphabet-paper-letter.active{
   position:relative!important;
-  outline:5px solid #ffcf24!important;
-  outline-offset:-5px!important;
-  border:4px solid #fff4bd!important;
-  background:#ffbf24!important;
-  box-shadow:0 0 0 5px #ffcf24,0 0 24px 10px rgba(255,190,0,.95),inset 0 0 0 5px #fff2a8!important;
-  filter:brightness(1.35) saturate(1.35)!important;
-  transform:scale(.93)!important;
+  transition:background-color .5s ease,box-shadow .5s ease,filter .5s ease,transform .5s ease,border-color .5s ease!important;
 }
-.alphabet-legacy-page button.alphabet-paper-letter.active::after{
+.alphabet-legacy-page button.alphabet-paper-letter::after{
   content:"";
   position:absolute;
   inset:0;
   z-index:20;
   border-radius:inherit;
-  background:rgba(255,184,0,.58);
-  outline:3px solid #fff5bd;
-  outline-offset:-8px;
+  background:rgba(255,190,0,.22);
+  opacity:0;
   pointer-events:none;
-  animation:alphabet-highlight-in .35s ease both;
+  transition:opacity .55s ease!important;
 }
-@keyframes alphabet-highlight-in{
-  from{opacity:0}
-  to{opacity:1}
+.alphabet-legacy-page button.alphabet-paper-letter:active,
+.alphabet-legacy-page button.alphabet-paper-letter.active{
+  outline:none!important;
+  border:0!important;
+  background:rgba(255,195,20,.42)!important;
+  box-shadow:0 0 17px 6px rgba(255,190,0,.48),inset 0 0 0 3px rgba(255,238,150,.22)!important;
+  filter:brightness(1.12) saturate(1.08)!important;
+  transform:scale(.97)!important;
+}
+.alphabet-legacy-page button.alphabet-paper-letter.active::after,
+.alphabet-legacy-page button.alphabet-paper-letter:active::after{
+  opacity:1;
 }
 
 </style>
