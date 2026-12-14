@@ -400,6 +400,9 @@ body:has(.alphabet-legacy-page){background:radial-gradient(1200px 600px at 50% -
 
 
 /* Full-card amber flash: clearly visible even on image-backed letters */
+.alphabet-legacy-page button.alphabet-paper-letter{
+  transition:background-color .35s ease,box-shadow .35s ease,filter .35s ease,transform .35s ease,border-color .35s ease!important;
+}
 .alphabet-legacy-page button.alphabet-paper-letter.active{
   position:relative!important;
   outline:5px solid #ffcf24!important;
@@ -420,6 +423,11 @@ body:has(.alphabet-legacy-page){background:radial-gradient(1200px 600px at 50% -
   outline:3px solid #fff5bd;
   outline-offset:-8px;
   pointer-events:none;
+  animation:alphabet-highlight-in .35s ease both;
+}
+@keyframes alphabet-highlight-in{
+  from{opacity:0}
+  to{opacity:1}
 }
 
 </style>
@@ -1854,7 +1862,7 @@ document.addEventListener('click', async e => {
     }catch(err){flash('Select text within one line, then apply the color.');}
     return;
   }
-  if(act === 'play-alphabet-letter') { const lv = state.alphabetLevels.find(x => x.id === state.alphabetLevelId); const idx=Number(el.dataset.i); const letter = lv?.letters?.[idx]; state.alphabetLetterActive = idx; render(); window.setTimeout(()=>{ if(state.alphabetLetterActive===idx){state.alphabetLetterActive=null;document.querySelector('.alphabet-legacy-page button.alphabet-paper-letter[data-i="'+idx+'"]')?.classList.remove('active');} },700); if(letter?.audioUrl) { const audio = new Audio(letter.audioUrl); audio.play().catch(() => flash('Could not play this audio.')); } else flash(state.lang==='am'?'ለዚህ ፊደል ድምፅ አልተጨመረም':'No audio has been added for this letter.'); return; }
+  if(act === 'play-alphabet-letter') { const lv = state.alphabetLevels.find(x => x.id === state.alphabetLevelId); const idx=Number(el.dataset.i); const letter = lv?.letters?.[idx]; state.alphabetLetterActive = idx; render(); window.setTimeout(()=>{ if(state.alphabetLetterActive===idx){state.alphabetLetterActive=null;document.querySelector('.alphabet-legacy-page button.alphabet-paper-letter[data-i="'+idx+'"]')?.classList.remove('active');} },1100); if(letter?.audioUrl) { const audio = new Audio(letter.audioUrl); audio.play().catch(() => flash('Could not play this audio.')); } else flash(state.lang==='am'?'ለዚህ ፊደል ድምፅ አልተጨመረም':'No audio has been added for this letter.'); return; }
   if(act === 'alphabet-teacher') { if(state.username !== TEACHER_EMAIL || !state.teacherUnlocked) return; await loadAlphabetLevels(); state.screen = 'alphabet-teacher'; render(); return; }
   if(act === 'new-alphabet-level') { if(state.username !== TEACHER_EMAIL) return; state.alphabetEditing = {id:'alv'+Date.now(),title:'New lesson',letters:[],quiz:[]}; state.screen='alphabet-edit'; render(); return; }
   if(act === 'edit-alphabet-level') { if(state.username !== TEACHER_EMAIL) return; const found=state.alphabetLevels.find(x=>x.id===el.dataset.id); if(!found) return; state.alphabetEditing=JSON.parse(JSON.stringify(found)); state.alphabetEditing.quiz=state.alphabetEditing.quiz||[]; state.screen='alphabet-edit'; render(); return; }
