@@ -1070,7 +1070,7 @@ function homeView(){
     <div class="row between"><strong>${t('yourProgress')}</strong><span class="muted small">${passed} / ${levels.length} ${t('levelsCount')}</span></div>
     <div class="progress"><div style="width:${pct}%"></div></div>
   </div>
-  <button class="alphabet-launch" data-act="open-alphabet"><span class="alphabet-icon">ا</span><span>${state.lang === 'am' ? 'ፊደላት እና ድምፆች' : 'Alphabet Sounds'}</span><span class="alphabet-arrow">›</span></button>
+  <div class="alphabet-launch" style="opacity:.8;cursor:default"><span class="alphabet-icon">ا</span><span>${state.lang === 'am' ? 'ፊደላት እና ድምፆች' : 'Alphabet Sounds'}</span><span class="muted small">${state.lang === 'am' ? 'በቅርቡ ይመጣል' : 'Coming soon'}</span></div>
   ${cards}`;
 }
 
@@ -1543,6 +1543,7 @@ function render(){
   else if(!state.username) html = authView();
   else if(state.screen === 'home') html = homeView();
   else if(state.screen === 'level') html = levelView();
+  else if(!isTeacher && ['alphabet-home','alphabet-level','alphabet-quiz'].includes(state.screen)) html = `<div class="topbar"><button class="ghost sm" data-act="go-home">← ${t('back')}</button><h2 style="margin:0">${state.lang==='am'?'ፊደላት እና ድምፆች':'Alphabet Sounds'}</h2></div><div class="card muted" style="text-align:center;padding:30px"><h2>${state.lang==='am'?'በቅርቡ ይመጣል':'Coming soon'}</h2></div>`;
   else if(state.screen === 'alphabet-home') html = alphabetHomeView();
   else if(state.screen === 'alphabet-level') html = alphabetLevelView();
   else if(state.screen === 'alphabet-teacher') html = alphabetTeacherView();
