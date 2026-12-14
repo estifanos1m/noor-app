@@ -350,7 +350,7 @@ body:has(.alphabet-legacy-page){background:radial-gradient(1200px 600px at 50% -
 .alphabet-legacy-page .alphabet-legacy-letters>p{font-size:16px;color:#8fb8b2;margin:8px 8px 20px}
 .alphabet-legacy-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;direction:rtl}
 .alphabet-legacy-page button.alphabet-paper-letter{position:relative;display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:0;height:auto;aspect-ratio:1/1.06;padding:5px;overflow:hidden;border:1px solid #d8c7a9;border-radius:15px;background:linear-gradient(145deg,#fff3df,#f4dfc5);color:#080706;font-family:serif;font-size:clamp(23px,6vw,39px);font-weight:800;box-shadow:0 3px 8px rgba(0,0,0,.2)}
-.alphabet-legacy-page .alphabet-paper-letter img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain!important;object-position:center!important;z-index:0}
+.alphabet-legacy-page .alphabet-paper-letter img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover!important;z-index:0}
 .alphabet-legacy-page .alphabet-paper-letter .alphabet-main-character{position:relative;z-index:2;color:#080706}
 .alphabet-legacy-page .alphabet-paper-letter .alphabet-corner-text{position:absolute;z-index:3;color:#8b2525}
 .alphabet-legacy-page button.alphabet-paper-letter.active{outline:4px solid #dca83e;outline-offset:-4px;background:#ffe5a4;box-shadow:inset 0 0 0 4px rgba(255,225,150,.9)}
@@ -1084,7 +1084,7 @@ function alphabetLevelView(){
   if (!lv) return `<div class="topbar"><button class="ghost sm" data-act="open-alphabet">← ${t('back')}</button></div><div class="card">Lesson not found.</div>`;
   const title = state.lang === 'am' ? (lv.title_am || lv.title) : (lv.title_en || lv.title);
   const tiles = (lv.letters || []).map((letter, i) => {
-    const image = letter.imageUrl ? '<img src="' + esc(letter.imageUrl) + '" alt="' + esc(letter.character || 'Alphabet image') + '" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;display:block;z-index:0">' : '';
+    const image = letter.imageUrl ? '<img src="' + esc(letter.imageUrl) + '" alt="' + esc(letter.character || 'Alphabet image') + '" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:0">' : '';
     const character = letter.character ? '<span class="alphabet-main-character" style="font-size:'+Math.max(10,Math.min(80,Number(letter.characterSize)||46))+'px!important">' + alphabetSafeHtml(letter.character) + '</span>' : '';
     const topLeftText = letter.topLeftText || letter.topRightText || '';
     const topLeft = topLeftText ? '<span class="alphabet-corner-text alphabet-corner-top-left">' + alphabetSafeHtml(topLeftText) + '</span>' : '';
