@@ -358,6 +358,15 @@ body:has(.alphabet-legacy-page){background:radial-gradient(1200px 600px at 50% -
 .alphabet-legacy-page .alphabet-legacy-test .big{margin:0}
 @media(max-width:380px){.alphabet-legacy-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.alphabet-legacy-page .alphabet-legacy-letters{padding:20px 12px 24px}.alphabet-legacy-page button.alphabet-paper-letter{min-height:0;border-radius:14px}}
 
+
+/* Let alphabet lessons use the full available screen width */
+#app:has(.alphabet-legacy-page){width:100%;max-width:none;padding-left:4px;padding-right:4px}
+.alphabet-legacy-page{width:100%;max-width:none}
+.alphabet-legacy-page .alphabet-legacy-letters{width:100%;box-sizing:border-box;padding-left:9px;padding-right:9px}
+.alphabet-legacy-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;width:100%}
+.alphabet-legacy-page button.alphabet-paper-letter{aspect-ratio:1/1.02;border-radius:14px;padding:3px}
+@media(max-width:380px){#app:has(.alphabet-legacy-page){padding-left:3px;padding-right:3px}.alphabet-legacy-page .alphabet-legacy-letters{padding-left:7px;padding-right:7px}.alphabet-legacy-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}}
+
 </style>
 </head>
 <body>
