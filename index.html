@@ -429,6 +429,30 @@ body:has(.alphabet-legacy-page){background:radial-gradient(1200px 600px at 50% -
   opacity:1;
 }
 
+
+/* Phone-safe alphabet card spacing and corner labels */
+.alphabet-legacy-page .alphabet-legacy-grid{box-sizing:border-box;padding:2px 3px;column-gap:7px}
+.alphabet-legacy-page button.alphabet-paper-letter{box-sizing:border-box;min-width:0}
+.alphabet-legacy-page button.alphabet-paper-letter .alphabet-corner-text{
+  position:absolute!important;z-index:4!important;display:block!important;
+  max-width:calc(100% - 14px)!important;min-width:0!important;
+  overflow:hidden!important;text-overflow:clip!important;white-space:nowrap!important;
+  font-size:clamp(8px,2.5vw,13px)!important;line-height:1.1!important;
+  padding:0!important;
+}
+.alphabet-legacy-page button.alphabet-paper-letter .alphabet-corner-top-left{
+  top:6px!important;left:6px!important;right:auto!important;text-align:left!important;
+}
+.alphabet-legacy-page button.alphabet-paper-letter .alphabet-corner-bottom-right{
+  bottom:6px!important;right:6px!important;left:auto!important;text-align:right!important;
+}
+@media(max-width:420px){
+  .alphabet-legacy-page .alphabet-legacy-letters{padding-left:10px!important;padding-right:10px!important}
+  .alphabet-legacy-page .alphabet-legacy-grid{column-gap:6px;padding-left:2px;padding-right:2px}
+  .alphabet-legacy-page button.alphabet-paper-letter .alphabet-corner-text{font-size:clamp(8px,2.35vw,10px)!important;max-width:calc(100% - 12px)!important}
+  .alphabet-legacy-page button.alphabet-paper-letter .alphabet-corner-top-left{top:5px!important;left:5px!important}
+  .alphabet-legacy-page button.alphabet-paper-letter .alphabet-corner-bottom-right{bottom:5px!important;right:5px!important}
+}
 </style>
 </head>
 <body>
