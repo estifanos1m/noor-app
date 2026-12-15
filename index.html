@@ -1071,7 +1071,7 @@ function homeView(){
     <div class="progress"><div style="width:${pct}%"></div></div>
   </div>
   ${state.username === TEACHER_EMAIL
-    ? `<button type="button" class="alphabet-launch" data-act="open-alphabet" style="width:100%;text-align:left"><span class="alphabet-icon">ا</span><span>${state.lang === 'am' ? 'ፊደላት እና ድምፆች' : 'Alphabet Sounds'}</span><span class="muted small">${state.lang === 'am' ? 'ይክፈቱ' : 'Open'}</span></button>`
+    ? `<button type="button" class="alphabet-launch" data-act="teacher-alphabet-lessons" style="width:100%;text-align:left"><span class="alphabet-icon">ا</span><span>${state.lang === 'am' ? 'ፊደላት እና ድምፆች' : 'Alphabet Sounds'}</span><span class="muted small">${state.lang === 'am' ? 'ይክፈቱ' : 'Open'}</span></button>`
     : `<div class="alphabet-launch" style="opacity:.8;cursor:default"><span class="alphabet-icon">ا</span><span>${state.lang === 'am' ? 'ፊደላት እና ድምፆች' : 'Alphabet Sounds'}</span><span class="muted small">${state.lang === 'am' ? 'በቅርቡ ይመጣል' : 'Coming soon'}</span></div>`}
   ${cards}`;
 }
@@ -1818,6 +1818,7 @@ document.addEventListener('click', async e => {
     await fetchAllUsers(); state.screen = 'teacher'; render(); return; 
   }
   if(act === 'open-level'){ state.levelId = el.dataset.id; state.screen = 'level'; render(); return; }
+  if(act === 'teacher-alphabet-lessons') { if(state.username !== TEACHER_EMAIL) return flash(t('accessDenied')); await loadAlphabetLevels(); state.screen = 'alphabet-home'; render(); return; }
   if(act === 'open-alphabet') { await loadAlphabetLevels(); state.screen = 'alphabet-home'; render(); return; }
   if(act === 'open-alphabet-level') { const idx=state.alphabetLevels.findIndex(x=>x.id===el.dataset.id); if(idx<0 || !isAlphabetUnlocked(idx)) return; const openingLesson=state.alphabetLevels[idx]; state.alphabetLevelId = el.dataset.id; state.alphabetLetterActive = null; if(openingLesson.titleAudioUrl){const titleAudio=new Audio(openingLesson.titleAudioUrl);titleAudio.play().catch(()=>flash('Could not play the lesson title recording.'));} state.screen = 'alphabet-level'; render(); return; }
   if(act === 'start-alphabet-quiz' || act === 'retry-alphabet-quiz') { const u=quizLock('alphabet',state.alphabetLevelId);if(u){flash(quizLockMessage(u));return;} state.alphabetQuiz={i:0,picked:null,answers:[],correct:0,done:false}; state.screen='alphabet-quiz'; render(); return; }
