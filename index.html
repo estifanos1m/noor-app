@@ -1071,7 +1071,7 @@ function homeView(){
     <div class="progress"><div style="width:${pct}%"></div></div>
   </div>
   ${state.username === TEACHER_EMAIL
-    ? `<button type="button" class="alphabet-launch" data-act="alphabet-teacher" style="width:100%;text-align:left"><span class="alphabet-icon">ا</span><span>${state.lang === 'am' ? 'ፊደላት እና ድምፆች' : 'Alphabet Sounds'}</span><span class="muted small">${state.lang === 'am' ? 'ይክፈቱ' : 'Open'}</span></button>`
+    ? `<button type="button" class="alphabet-launch" data-act="open-alphabet" style="width:100%;text-align:left"><span class="alphabet-icon">ا</span><span>${state.lang === 'am' ? 'ፊደላት እና ድምፆች' : 'Alphabet Sounds'}</span><span class="muted small">${state.lang === 'am' ? 'ይክፈቱ' : 'Open'}</span></button>`
     : `<div class="alphabet-launch" style="opacity:.8;cursor:default"><span class="alphabet-icon">ا</span><span>${state.lang === 'am' ? 'ፊደላት እና ድምፆች' : 'Alphabet Sounds'}</span><span class="muted small">${state.lang === 'am' ? 'በቅርቡ ይመጣል' : 'Coming soon'}</span></div>`}
   ${cards}`;
 }
