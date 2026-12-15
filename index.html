@@ -445,7 +445,7 @@ body:has(.alphabet-legacy-page){background:radial-gradient(1200px 600px at 50% -
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-import { initializeFirestore, enableMultiTabIndexedDbPersistence, doc, getDoc, getDocFromCache, setDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { initializeFirestore, enableMultiTabIndexedDbPersistence, doc, getDoc, getDocFromCache, setDoc, deleteDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDC0Kuc8fSTzG5mBNvavf4s4rTKo7Vx5DQ",
@@ -1350,7 +1350,7 @@ function manageStudentsView(){
         ${type === 'blocked' 
           ? `<button class="ghost sm" data-act="unblock-user" data-uid="${esc(u.uid)}">${t('unblock')}</button>`
           : type === 'pending'
-            ? `<button class="renew sm" data-act="approve-user" data-uid="${u.uid}">${t('approve')}</button>`
+            ? `<div class="row"><button class="renew sm" data-act="approve-user" data-uid="${esc(u.uid)}">${t('approve')}</button><button class="danger sm" data-act="remove-pending-user" data-uid="${esc(u.uid)}">${state.lang==='am'?'አስወግድ':'Remove'}</button></div>`
             : `<div class="row">
                 ${isOverdue ? `<button class="renew sm" data-act="renew-user" data-uid="${u.uid}">${state.lang==='am'?'ለ'+cycleDays+' ቀናት አድስ':'Renew '+cycleDays+'d'}</button>` : ''}
                 <button class="danger sm" data-act="block-user" data-uid="${esc(u.uid)}">${t('block')}</button>
@@ -1698,6 +1698,29 @@ document.addEventListener('click', async e => {
     await setDoc(doc(db, 'config', 'paymentDetails'), { text: txt });
     state.paymentDetails = txt;
     flash(t('successPayDetails'));
+    return;
+  }
+
+  if(act === 'remove-pending-user') {
+    if(state.username !== TEACHER_EMAIL) return;
+    const targetUid = el.dataset.uid;
+    const target = state.allUsers.find(u => u.uid === targetUid);
+    if(!targetUid || !target || target.status !== 'pending') return;
+    if(!confirm(`${state.lang==='am'?'ይህን የመመዝገቢያ ጥያቄ ሙሉ በሙሉ ያስወግዱ? ተጠቃሚውም እንደገና መግባት አይችልም።':'Permanently remove this request? This account will also be blocked from accessing Noor again.'} (${target.email || targetUid})`)) return;
+    try {
+      const blockedRef = doc(db, 'config', 'blocked');
+      const snap = await getDoc(blockedRef);
+      const userIds = snap.exists() ? (snap.data().userIds || []) : [];
+      if(!userIds.includes(targetUid)) userIds.push(targetUid);
+      await setDoc(blockedRef, { userIds }, { merge:true });
+      await deleteDoc(doc(db, 'users', targetUid));
+      flash(state.lang==='am'?'ጥያቄው ተወግዷል':'Request permanently removed.');
+      await fetchAllUsers();
+      render();
+    } catch(e) {
+      console.error('Remove pending request failed:', e);
+      flash(state.lang==='am'?'ጥያቄውን ማስወገድ አልተቻለም':'Could not remove request. Check Firestore permissions.');
+    }
     return;
   }
 
