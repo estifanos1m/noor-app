@@ -1706,13 +1706,8 @@ document.addEventListener('click', async e => {
     const targetUid = el.dataset.uid;
     const target = state.allUsers.find(u => u.uid === targetUid);
     if(!targetUid || !target || target.status !== 'pending') return;
-    if(!confirm(`${state.lang==='am'?'ይህን የመመዝገቢያ ጥያቄ ሙሉ በሙሉ ያስወግዱ? ተጠቃሚውም እንደገና መግባት አይችልም።':'Permanently remove this request? This account will also be blocked from accessing Noor again.'} (${target.email || targetUid})`)) return;
+    if(!confirm(`${state.lang==='am'?'ይህን የመመዝገቢያ ጥያቄ ሙሉ በሙሉ ያስወግዱ? ተጠቃሚውም እንደገና መግባት አይችልም።':'Permanently remove this request? The user can request access again later.'} (${target.email || targetUid})`)) return;
     try {
-      const blockedRef = doc(db, 'config', 'blocked');
-      const snap = await getDoc(blockedRef);
-      const userIds = snap.exists() ? (snap.data().userIds || []) : [];
-      if(!userIds.includes(targetUid)) userIds.push(targetUid);
-      await setDoc(blockedRef, { userIds }, { merge:true });
       await deleteDoc(doc(db, 'users', targetUid));
       flash(state.lang==='am'?'ጥያቄው ተወግዷል':'Request permanently removed.');
       await fetchAllUsers();
