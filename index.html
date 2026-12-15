@@ -1070,7 +1070,9 @@ function homeView(){
     <div class="row between"><strong>${t('yourProgress')}</strong><span class="muted small">${passed} / ${levels.length} ${t('levelsCount')}</span></div>
     <div class="progress"><div style="width:${pct}%"></div></div>
   </div>
-  <div class="alphabet-launch" style="opacity:.8;cursor:default"><span class="alphabet-icon">ا</span><span>${state.lang === 'am' ? 'ፊደላት እና ድምፆች' : 'Alphabet Sounds'}</span><span class="muted small">${state.lang === 'am' ? 'በቅርቡ ይመጣል' : 'Coming soon'}</span></div>
+  ${state.username === TEACHER_EMAIL
+    ? `<button type="button" class="alphabet-launch" data-act="alphabet-teacher" style="width:100%;text-align:left"><span class="alphabet-icon">ا</span><span>${state.lang === 'am' ? 'ፊደላት እና ድምፆች' : 'Alphabet Sounds'}</span><span class="muted small">${state.lang === 'am' ? 'ይክፈቱ' : 'Open'}</span></button>`
+    : `<div class="alphabet-launch" style="opacity:.8;cursor:default"><span class="alphabet-icon">ا</span><span>${state.lang === 'am' ? 'ፊደላት እና ድምፆች' : 'Alphabet Sounds'}</span><span class="muted small">${state.lang === 'am' ? 'በቅርቡ ይመጣል' : 'Coming soon'}</span></div>`}
   ${cards}`;
 }
 
@@ -1871,7 +1873,7 @@ document.addEventListener('click', async e => {
     return;
   }
   if(act === 'play-alphabet-letter') { const lv = state.alphabetLevels.find(x => x.id === state.alphabetLevelId); const idx=Number(el.dataset.i); const letter = lv?.letters?.[idx]; state.alphabetLetterActive = idx; render(); window.setTimeout(()=>{ if(state.alphabetLetterActive===idx){state.alphabetLetterActive=null;document.querySelector('.alphabet-legacy-page button.alphabet-paper-letter[data-i="'+idx+'"]')?.classList.remove('active');} },1100); if(letter?.audioUrl) { const audio = new Audio(letter.audioUrl); audio.play().catch(() => flash('Could not play this audio.')); } else flash(state.lang==='am'?'ለዚህ ፊደል ድምፅ አልተጨመረም':'No audio has been added for this letter.'); return; }
-  if(act === 'alphabet-teacher') { if(state.username !== TEACHER_EMAIL || !state.teacherUnlocked) return; await loadAlphabetLevels(); state.screen = 'alphabet-teacher'; render(); return; }
+  if(act === 'alphabet-teacher') { if(state.username !== TEACHER_EMAIL) return flash(t('accessDenied')); if(!state.teacherUnlocked){state.screen='teacher-gate';render();return;} await loadAlphabetLevels(); state.screen = 'alphabet-teacher'; render(); return; }
   if(act === 'new-alphabet-level') { if(state.username !== TEACHER_EMAIL) return; state.alphabetEditing = {id:'alv'+Date.now(),title:'New lesson',letters:[],quiz:[]}; state.screen='alphabet-edit'; render(); return; }
   if(act === 'edit-alphabet-level') { if(state.username !== TEACHER_EMAIL) return; const found=state.alphabetLevels.find(x=>x.id===el.dataset.id); if(!found) return; state.alphabetEditing=JSON.parse(JSON.stringify(found)); state.alphabetEditing.quiz=state.alphabetEditing.quiz||[]; state.screen='alphabet-edit'; render(); return; }
   if(act === 'add-alphabet-heading' || act === 'add-alphabet-text-block') {
