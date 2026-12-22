@@ -445,6 +445,22 @@ body:has(.alphabet-legacy-page){background:radial-gradient(1200px 600px at 50% -
 .alphabet-legacy-page .alphabet-paper-letter .alphabet-main-character{max-width:96%;line-height:1.2;-webkit-text-fill-color:currentColor;opacity:1}
 .alphabet-legacy-page .alphabet-paper-letter .alphabet-corner-text span{ -webkit-text-fill-color:currentColor }
 
+
+/* Keep complete transliterations visible on narrow cards. */
+.alphabet-legacy-page button.alphabet-paper-letter .alphabet-corner-top-left{
+  left:5%!important;right:5%!important;max-width:none!important;
+  direction:ltr;unicode-bidi:plaintext;
+  white-space:normal!important;overflow-wrap:anywhere;
+  font-size:clamp(5px,calc(var(--corner-scale, 1) * 14cqw),80px)!important;
+}
+.alphabet-legacy-page button.alphabet-paper-letter .alphabet-corner-top-left span{
+  font-size:inherit!important;
+}
+@media(max-width:599px){
+  /* Full-bleed uploaded cards without cropping any edge text. */
+  .alphabet-legacy-page button.alphabet-paper-letter img{object-fit:fill!important}
+}
+
 </style>
 </head>
 <body>
