@@ -481,6 +481,17 @@ body:has(.alphabet-legacy-page){background:radial-gradient(1200px 600px at 50% -
 }
 .alphabet-legacy-page button.alphabet-paper-letter .alphabet-corner-text *{font-size:inherit!important;line-height:inherit!important}
 
+
+/* One responsive label size for the entire five-column lesson grid. */
+.alphabet-legacy-page .alphabet-legacy-grid{--lesson-label-size:clamp(5px,2.05cqw,24px)}
+.alphabet-legacy-page .alphabet-legacy-grid>button.alphabet-paper-letter{container-type:normal;--lesson-label-size:clamp(5px,2.05cqw,24px)}
+.alphabet-legacy-page .alphabet-legacy-grid>button.alphabet-paper-letter .alphabet-corner-text{
+font-size:var(--lesson-label-size)!important;line-height:1.1!important;
+white-space:normal!important;overflow-wrap:anywhere;text-align:left;
+}
+.alphabet-legacy-page .alphabet-legacy-grid>button.alphabet-paper-letter .alphabet-corner-bottom-right{text-align:right}
+.alphabet-legacy-page .alphabet-legacy-grid>button.alphabet-paper-letter .alphabet-corner-text *{font-size:inherit!important;line-height:inherit!important}
+
 </style>
 </head>
 <body>
