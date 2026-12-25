@@ -461,6 +461,18 @@ body:has(.alphabet-legacy-page){background:radial-gradient(1200px 600px at 50% -
   .alphabet-legacy-page button.alphabet-paper-letter img{object-fit:fill!important}
 }
 
+
+/* Horizontal spans change width only, never row height. */
+.alphabet-legacy-grid{container-type:inline-size;--alphabet-gap:7px;gap:var(--alphabet-gap);align-items:stretch}
+.alphabet-legacy-page .alphabet-legacy-grid>button.alphabet-paper-letter{
+  aspect-ratio:auto!important;
+  height:calc((100cqw - 4 * var(--alphabet-gap)) * .246)!important;
+  min-height:0!important;
+  align-self:stretch;
+}
+@media(max-width:380px){.alphabet-legacy-grid{--alphabet-gap:5px}}
+.alphabet-legacy-page .alphabet-legacy-grid>button.alphabet-paper-letter img{object-fit:fill!important}
+
 </style>
 </head>
 <body>
